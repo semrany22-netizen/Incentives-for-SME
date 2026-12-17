@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#061220"/>
+      <stop offset="55%" stop-color="#0b2038"/>
+      <stop offset="100%" stop-color="#103252"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="50%" cy="58%" r="44%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="48%" stop-color="#0284c7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="templeNight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#040d18" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="pondNight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0c2642"/>
+      <stop offset="100%" stop-color="#061322"/>
+    </linearGradient>
+    <linearGradient id="reflNightFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflNightMask">
+      <rect x="0" y="665" width="1600" height="295" fill="url(#reflNightFade)"/>
+    </mask>
+    <g id="prang-n">
+      <path d="M0,-215 L-2.5,-196 L2.5,-196 Z"/>
+      <path d="M-4,-196 C-9,-186 -11,-176 -12,-168 L12,-168 C11,-176 9,-186 4,-196 Z"/>
+      <path d="M-15,-168 L-13,-163 L-18,-152 L18,-152 L13,-163 L15,-168 Z"/>
+      <path d="M-21,-152 L-19,-146 L-24,-132 L24,-132 L19,-146 L21,-152 Z"/>
+      <path d="M-27,-132 L-25,-125 L-30,-108 L30,-108 L25,-125 L27,-132 Z"/>
+      <path d="M-33,-108 L-30,-100 L-36,-82 L36,-82 L30,-100 L33,-108 Z"/>
+      <path d="M-39,-82 L-36,-73 L-42,-54 L42,-54 L36,-73 L39,-82 Z"/>
+      <path d="M-45,-54 L-42,-44 L-47,-26 L47,-26 L42,-44 L45,-54 Z"/>
+      <path d="M-52,-26 L-49,-15 L-54,0 L54,0 L49,-15 L52,-26 Z"/>
+    </g>
+    <g id="angkor-n">
+      <g fill="url(#templeNight)">
+        <use href="#prang-n" transform="translate(546,584) scale(0.66,0.72)"/>
+        <use href="#prang-n" transform="translate(1054,584) scale(0.66,0.72)"/>
+        <use href="#prang-n" transform="translate(674,556) scale(0.80,0.86)"/>
+        <use href="#prang-n" transform="translate(926,556) scale(0.80,0.86)"/>
+        <use href="#prang-n" transform="translate(800,536) scale(1.00,1.06)"/>
+        <path d="M525,576 L565,552 L1035,552 L1075,576 L1075,596 L525,596 Z"/>
+        <path d="M375,624 L420,592 L468,610 L515,588 L1085,588 L1132,610 L1180,592 L1225,624 L1225,644 L375,644 Z"/>
+        <path d="M746,612 L800,564 L854,612 L854,650 L746,650 Z"/>
+        <rect x="310" y="638" width="980" height="27" rx="2"/>
+        <path d="M265,654 L310,642 L1290,642 L1335,654 L1335,665 L265,665 Z"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="1600" height="665" fill="url(#nightSky)"/>
+  <rect width="1600" height="665" fill="url(#moonGlow)"/>
+  <use href="#angkor-n"/>
+  <rect x="0" y="665" width="1600" height="295" fill="url(#pondNight)"/>
+  <g mask="url(#reflNightMask)">
+    <use href="#angkor-n" transform="translate(0,1330) scale(1,-0.78)"/>
+  </g>
+  <g stroke="#38bdf8" stroke-linecap="round" opacity="0.22">
+    <line x1="220" y1="690" x2="1380" y2="690" stroke-width="1.2"/>
+    <line x1="420" y1="735" x2="1180" y2="735" stroke-width="1"/>
+    <line x1="560" y1="790" x2="1040" y2="790" stroke-width="1"/>
+  </g>
+</svg>

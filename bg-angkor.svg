@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Dawn Sky-Blue to Pale Champagne Horizon -->
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d8effc"/>
+      <stop offset="38%" stop-color="#eaf6fd"/>
+      <stop offset="68%" stop-color="#f7fbff"/>
+      <stop offset="88%" stop-color="#fef5e4"/>
+      <stop offset="100%" stop-color="#fcecd2"/>
+    </linearGradient>
+
+    <!-- Soft Sunrise Glow Behind Central Prang -->
+    <radialGradient id="sunGlow" cx="50%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#fff4d6" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#fde6b8" stop-opacity="0.48"/>
+      <stop offset="70%" stop-color="#bae6fd" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Angkor Temple Soft Atmospheric Silhouette -->
+    <linearGradient id="templeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5d8aa8" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#3c6e8f" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#1e4e6e" stop-opacity="0.54"/>
+    </linearGradient>
+
+    <linearGradient id="templeBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ba3be" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4b7b9b" stop-opacity="0.34"/>
+    </linearGradient>
+
+    <linearGradient id="foliageGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6090a8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#2c5d78" stop-opacity="0.42"/>
+    </linearGradient>
+
+    <!-- Tranquil Pond Water Gradient -->
+    <linearGradient id="pondGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8efe2"/>
+      <stop offset="22%" stop-color="#e3f1fa"/>
+      <stop offset="65%" stop-color="#cfe8f8"/>
+      <stop offset="100%" stop-color="#bce0f5"/>
+    </linearGradient>
+
+    <!-- Reflection Fade Mask -->
+    <linearGradient id="reflFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflMask">
+      <rect x="0" y="665" width="1600" height="295" fill="url(#reflFade)"/>
+    </mask>
+
+    <!-- Morning Mist Band -->
+    <linearGradient id="mistBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Reusable Khmer Lotus-Bud Prang Tower (Normalized 0..100w, height 215, base at y=0, tip at y=-215) -->
+    <g id="prang-tall">
+      <!-- Finial spire -->
+      <path d="M0,-215 L-2.5,-196 L2.5,-196 Z"/>
+      <!-- Tier 8 (Crown lotus bud) -->
+      <path d="M-4,-196 C-9,-186 -11,-176 -12,-168 L12,-168 C11,-176 9,-186 4,-196 Z"/>
+      <!-- Tier 7 -->
+      <path d="M-15,-168 L-13,-163 L-18,-152 L18,-152 L13,-163 L15,-168 Z"/>
+      <!-- Tier 6 -->
+      <path d="M-21,-152 L-19,-146 L-24,-132 L24,-132 L19,-146 L21,-152 Z"/>
+      <!-- Tier 5 -->
+      <path d="M-27,-132 L-25,-125 L-30,-108 L30,-108 L25,-125 L27,-132 Z"/>
+      <!-- Tier 4 -->
+      <path d="M-33,-108 L-30,-100 L-36,-82 L36,-82 L30,-100 L33,-108 Z"/>
+      <!-- Tier 3 -->
+      <path d="M-39,-82 L-36,-73 L-42,-54 L42,-54 L36,-73 L39,-82 Z"/>
+      <!-- Tier 2 -->
+      <path d="M-45,-54 L-42,-44 L-47,-26 L47,-26 L42,-44 L45,-54 Z"/>
+      <!-- Base Pedestal -->
+      <path d="M-52,-26 L-49,-15 L-54,0 L54,0 L49,-15 L52,-26 Z"/>
+      <!-- Subtle vertical lotus rib highlight -->
+      <path d="M0,-194 L-3,-20 L3,-20 Z" fill="#ffffff" opacity="0.16"/>
+    </g>
+
+    <!-- Reusable Cambodian Sugar Palm Tree (ដើមត្នោត) -->
+    <g id="palm-tree">
+      <path d="M0,0 C-4,-42 -2,-90 5,-145 L10,-144 C4,-90 3,-42 7,0 Z"/>
+      <g transform="translate(8,-146)">
+        <path d="M0,0 C-18,-16 -34,-12 -44,-2 C-28,-6 -14,-4 0,4 Z"/>
+        <path d="M0,0 C-22,-4 -38,6 -42,20 C-28,11 -14,6 0,5 Z"/>
+        <path d="M0,0 C-12,-24 -24,-34 -34,-34 C-20,-26 -10,-15 0,2 Z"/>
+        <path d="M0,0 C0,-26 8,-38 18,-42 C11,-28 6,-15 2,2 Z"/>
+        <path d="M0,0 C18,-22 36,-22 46,-12 C31,-14 16,-9 2,3 Z"/>
+        <path d="M0,0 C22,-6 40,4 45,18 C31,10 17,6 2,5 Z"/>
+        <path d="M0,0 C12,10 24,22 24,34 C16,22 8,14 0,6 Z"/>
+        <path d="M0,0 C-10,12 -20,24 -18,35 C-12,24 -5,14 0,6 Z"/>
+      </g>
+    </g>
+
+    <!-- Complete Angkor Wat & Treeline Silhouette Group (used for both Temple & Water Reflection) -->
+    <g id="angkor-scene">
+      <!-- Distant gentle treeline horizon -->
+      <path d="M0,665 L0,618 C45,606 90,615 140,602 C195,588 250,605 315,612 L345,665 Z" fill="url(#foliageGrad)"/>
+      <path d="M1255,665 L1285,612 C1350,604 1405,588 1460,602 C1510,615 1555,606 1600,618 L1600,665 Z" fill="url(#foliageGrad)"/>
+
+      <!-- Left Sugar Palms (ដើមត្នោត) -->
+      <g fill="url(#foliageGrad)">
+        <use href="#palm-tree" transform="translate(135,638) scale(1.05)"/>
+        <use href="#palm-tree" transform="translate(205,642) scale(0.82) scale(-1,1)"/>
+        <use href="#palm-tree" transform="translate(278,648) scale(0.68)"/>
+      </g>
+
+      <!-- Right Sugar Palms (ដើមត្នោត) -->
+      <g fill="url(#foliageGrad)">
+        <use href="#palm-tree" transform="translate(1465,638) scale(-1.05,1.05)"/>
+        <use href="#palm-tree" transform="translate(1395,642) scale(0.82)"/>
+        <use href="#palm-tree" transform="translate(1322,648) scale(-0.68,0.68)"/>
+      </g>
+
+      <!-- Back subtle secondary sanctuary roofs -->
+      <g fill="url(#templeBack)">
+        <use href="#prang-tall" transform="translate(612,566) scale(0.56,0.58)"/>
+        <use href="#prang-tall" transform="translate(988,566) scale(0.56,0.58)"/>
+      </g>
+
+      <!-- Main 5 Iconic Angkor Wat Prang Towers -->
+      <g fill="url(#templeGrad)">
+        <!-- Outer Left Tower -->
+        <use href="#prang-tall" transform="translate(546,584) scale(0.66,0.72)"/>
+        <!-- Outer Right Tower -->
+        <use href="#prang-tall" transform="translate(1054,584) scale(0.66,0.72)"/>
+        <!-- Inner Left Tower -->
+        <use href="#prang-tall" transform="translate(674,556) scale(0.80,0.86)"/>
+        <!-- Inner Right Tower -->
+        <use href="#prang-tall" transform="translate(926,556) scale(0.80,0.86)"/>
+        <!-- Tallest Central Sanctuary Tower -->
+        <use href="#prang-tall" transform="translate(800,536) scale(1.00,1.06)"/>
+
+        <!-- Upper Bakan Platform & Connecting Galleries -->
+        <path d="M525,576 L565,552 L1035,552 L1075,576 L1075,596 L525,596 Z"/>
+        <!-- Mid Stepped Roofs & Outer Gopura Pavilions -->
+        <path d="M375,624 L420,592 L468,610 L515,588 L1085,588 L1132,610 L1180,592 L1225,624 L1225,644 L375,644 Z"/>
+        <!-- Left & Right Library Gables -->
+        <path d="M405,606 L420,574 L435,606 Z"/>
+        <path d="M1165,606 L1180,574 L1195,606 Z"/>
+        <!-- Central Cruciform Entrance Pavilion -->
+        <path d="M746,612 L800,564 L854,612 L854,650 L746,650 Z"/>
+        <!-- Long Outer Enclosure Colonnade & Causeway Wall -->
+        <rect x="310" y="638" width="980" height="27" rx="2"/>
+        <path d="M265,654 L310,642 L1290,642 L1335,654 L1335,665 L265,665 Z"/>
+      </g>
+
+      <!-- Subtle sunlit gallery arch highlights -->
+      <g fill="#ffffff" opacity="0.22">
+        <rect x="470" y="620" width="12" height="14" rx="5"/>
+        <rect x="505" y="620" width="12" height="14" rx="5"/>
+        <rect x="540" y="620" width="12" height="14" rx="5"/>
+        <rect x="575" y="620" width="12" height="14" rx="5"/>
+        <rect x="610" y="620" width="12" height="14" rx="5"/>
+        <rect x="645" y="620" width="12" height="14" rx="5"/>
+        <rect x="680" y="620" width="12" height="14" rx="5"/>
+        <rect x="789" y="608" width="22" height="32" rx="10"/>
+        <rect x="908" y="620" width="12" height="14" rx="5"/>
+        <rect x="943" y="620" width="12" height="14" rx="5"/>
+        <rect x="978" y="620" width="12" height="14" rx="5"/>
+        <rect x="1013" y="620" width="12" height="14" rx="5"/>
+        <rect x="1048" y="620" width="12" height="14" rx="5"/>
+        <rect x="1083" y="620" width="12" height="14" rx="5"/>
+        <rect x="1118" y="620" width="12" height="14" rx="5"/>
+      </g>
+    </g>
+
+    <!-- Delicate Lotus Blossom (ផ្កាឈូក) -->
+    <g id="lotus">
+      <ellipse cx="0" cy="8" rx="36" ry="9" fill="#0e7490" opacity="0.16"/>
+      <path d="M-24,4 C-20,-8 -8,-12 0,-2 C8,-12 20,-8 24,4 C12,8 -12,8 -24,4 Z" fill="#f9a8d4" opacity="0.55"/>
+      <path d="M-14,3 C-10,-14 -2,-18 0,-18 C2,-18 10,-14 14,3 C6,6 -6,6 -14,3 Z" fill="#ffffff" opacity="0.85"/>
+    </g>
+  </defs>
+
+  <!-- 1. Serene Dawn Sky -->
+  <rect width="1600" height="665" fill="url(#skyGrad)"/>
+  <rect width="1600" height="665" fill="url(#sunGlow)"/>
+
+  <!-- Soft drifting high clouds -->
+  <g fill="#ffffff" opacity="0.52">
+    <ellipse cx="290" cy="170" rx="220" ry="30"/>
+    <ellipse cx="420" cy="186" rx="150" ry="22"/>
+    <ellipse cx="1270" cy="150" rx="240" ry="32"/>
+    <ellipse cx="1120" cy="172" rx="140" ry="20"/>
+    <ellipse cx="810" cy="240" rx="260" ry="24" opacity="0.5"/>
+  </g>
+
+  <!-- 2. Angkor Wat & Palm Horizon -->
+  <use href="#angkor-scene"/>
+
+  <!-- Soft morning mist across temple base -->
+  <rect x="0" y="612" width="1600" height="66" fill="url(#mistBand)"/>
+
+  <!-- 3. Tranquil Reflection Pond -->
+  <rect x="0" y="665" width="1600" height="295" fill="url(#pondGrad)"/>
+
+  <!-- Water Reflection of Angkor Wat -->
+  <g mask="url(#reflMask)">
+    <use href="#angkor-scene" transform="translate(0,1330) scale(1,-0.78)"/>
+  </g>
+
+  <!-- Soft horizontal water shimmer lines -->
+  <g stroke="#ffffff" stroke-linecap="round" opacity="0.55">
+    <line x1="180" y1="686" x2="1420" y2="686" stroke-width="1.5"/>
+    <line x1="340" y1="712" x2="1260" y2="712" stroke-width="1.2" opacity="0.7"/>
+    <line x1="520" y1="744" x2="1080" y2="744" stroke-width="1.4" opacity="0.6"/>
+    <line x1="260" y1="782" x2="720" y2="782" stroke-width="1.2" opacity="0.45"/>
+    <line x1="880" y1="796" x2="1340" y2="796" stroke-width="1.2" opacity="0.45"/>
+    <line x1="420" y1="844" x2="1180" y2="844" stroke-width="1.5" opacity="0.4"/>
+  </g>
+
+  <!-- Subtle Floating Lotus Blossoms -->
+  <use href="#lotus" transform="translate(185,845) scale(1.1)"/>
+  <use href="#lotus" transform="translate(275,882) scale(0.75)"/>
+  <use href="#lotus" transform="translate(1410,852) scale(1.05)"/>
+  <use href="#lotus" transform="translate(1315,892) scale(0.72)"/>
+
+  <!-- Gentle airy top veil so top navigation & hero Moul title stay razor sharp -->
+  <rect width="1600" height="310" fill="url(#mistBand)" opacity="0.45"/>
+</svg>

@@ -1,0 +1,23 @@
+{
+  "name": "ប្រព័ន្ធលើកទឹកចិត្ត ស.ត.ម. — ១៨ វិស័យអាទិភាព (អ.ស.ត.ម.)",
+  "short_name": "អ.ស.ត.ម.",
+  "description": "ប្រព័ន្ធព័ត៌មានការលើកទឹកចិត្តសម្រាប់ ស.ត.ម. តាមវិស័យអាទិភាពទាំង ១៨ (ច្បាប់ជាធរមាន vs. សេចក្តីព្រាងឆ្នាំ២០២៦)",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e6f4fc",
+  "theme_color": "#0c4a6e",
+  "icons": [
+    {
+      "src": "./icons/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
