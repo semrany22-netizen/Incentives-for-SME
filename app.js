@@ -473,7 +473,7 @@
         <div class="header-top-band">
           <div class="header-inner header-top-row">
             <button id="brand-home-btn" type="button" class="brand-btn" title="ត្រឡប់ទៅផ្ទាំងដើម">
-              <div class="brand-icon">${ICONS.building}</div>
+              <div class="brand-icon"><img src="./logo.png" alt="អ.ស.ត.ម. Logo" class="brand-logo-img" /></div>
               <div style="min-width:0;">
                 <h1 id="hdr-title" class="brand-title font-kh-moul truncate">ប្រព័ន្ធលើកទឹកចិត្ត ស.ត.ម.</h1>
                 <p id="hdr-sub" class="brand-sub truncate">អង្គភាពសម្របសម្រួល ស.ត.ម. (អ.ស.ត.ម.) • ១៨ វិស័យអាទិភាព • ច្បាប់ជាធរមាន + ព្រាង ២០២៦</p>
@@ -660,7 +660,7 @@
 
     wrap.innerHTML = `
       <div class="home-hero">
-        <div class="hero-icon-badge">${ICONS.hero}</div>
+        <div class="hero-icon-badge"><img src="./logo.png" alt="Aftercare Officer - SME Incentive Service" class="hero-logo-img" /></div>
         <h2 class="hero-title font-kh-moul">
           ព័ត៌មានពាក់ព័ន្ធ<br/>
           ការលើកទឹកចិត្តសម្រាប់ ស.ត.ម. តាមវិស័យអាទិភាពទាំង ១៨
