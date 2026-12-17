@@ -1085,6 +1085,10 @@ table.data-table tbody tr.clickable:hover { background: var(--surface-hover); }
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: max-width 0.18s ease;
+}
+.center-modal.center-modal-wide {
+  max-width: 920px;
 }
 
 .modal-header {
@@ -1182,4 +1186,101 @@ table.data-table tbody tr.clickable:hover { background: var(--surface-hover); }
   font-size: 12.5px;
   font-weight: 600;
   box-shadow: var(--shadow-lg);
+}
+
+/* ==================== LEGAL VALIDITY BADGES & ALERTS ==================== */
+.badge-valid { background: rgba(16, 185, 129, 0.14); color: #047857; border-color: rgba(16, 185, 129, 0.35); }
+.badge-draft { background: rgba(245, 158, 11, 0.16); color: #b45309; border-color: rgba(245, 158, 11, 0.4); }
+.badge-expired { background: rgba(239, 68, 68, 0.14); color: #b91c1c; border-color: rgba(239, 68, 68, 0.35); }
+[data-theme="dark"] .badge-valid { color: #6ee7b7; }
+[data-theme="dark"] .badge-draft { color: #fcd34d; }
+[data-theme="dark"] .badge-expired { color: #fca5a5; }
+
+.sub-block-warn {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(254, 243, 199, 0.55);
+}
+.sub-block-danger {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(254, 226, 226, 0.55);
+}
+[data-theme="dark"] .sub-block-warn,
+[data-theme="dark"] .sub-block-danger { background: var(--surface-alt); }
+
+/* ==================== ANIMATED LIFECYCLE WORKFLOW DIAGRAM ==================== */
+.wf-canvas-wrap {
+  background: linear-gradient(135deg, rgba(12, 74, 110, 0.06), rgba(2, 132, 199, 0.05));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 8px 6px;
+  overflow-x: auto;
+}
+[data-theme="dark"] .wf-canvas-wrap {
+  background: rgba(15, 23, 42, 0.65);
+}
+
+@keyframes wfDashFlow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes wfPulseRing {
+  0% { opacity: 0.9; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.06); }
+  100% { opacity: 0.9; transform: scale(1); }
+}
+
+.wf-flow-line {
+  stroke-dasharray: 8 6;
+  animation: wfDashFlow 1.3s linear infinite;
+}
+.wf-flow-line.paused {
+  animation-play-state: paused;
+}
+.wf-node-box {
+  cursor: pointer;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.wf-node-box:hover {
+  opacity: 0.92;
+}
+.wf-active-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wfPulseRing 1.6s ease-in-out infinite;
+}
+.wf-ctrl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wf-step-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.wf-step-pill {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.wf-step-pill.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+.wf-hero-btn {
+  border: 1.5px solid #facc15 !important;
+  background: linear-gradient(135deg, #0c4a6e, #0369a1) !important;
+  color: #ffffff !important;
+}
+.wf-hero-btn strong, .wf-hero-btn span {
+  color: #ffffff !important;
 }

@@ -144,12 +144,16 @@
       stage: 'both',
       local: true,
       staffGrowth: false,
-      cluster: false
+      cluster: false,
+      entityForm: 'eligible',
+      khmerMajority: true
     }
   };
 
   let toastTimer = null;
   let noteSaveTimer = null;
+  let wfTimer = null;
+  const wfState = { step: 1, playing: true, sectorId: 1 };
 
   function showToast(msg) {
     let el = document.getElementById('app-toast');
@@ -284,70 +288,124 @@
       .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
   }
 
-  // SME Scale Classification (Matches sme-cu-docs/registration/ & Prakas 009/025)
-  function classifyEnterprise(staffRaw, turnoverRaw, groupNum) {
+  // SME Scale Classification (Matches Draft Business Lifecycle SD Arts. 7–8 & Prakas 009/025)
+  function classifyEnterprise(staffRaw, turnoverRaw, sectorOrGroup, fw, entityForm) {
     const staff = Number(String(staffRaw || '').replace(/[^\d]/g, ''));
     const turnover = Number(String(turnoverRaw || '').replace(/[^\d]/g, ''));
     const hasInput = String(staffRaw || '').trim() !== '' || String(turnoverRaw || '').trim() !== '';
+    const isDraft = fw !== 'existing';
+    const entForm = entityForm || 'eligible';
+
+    const sectorId = Number(sectorOrGroup) > 2 ? Number(sectorOrGroup) : (Number(sectorOrGroup) === 2 ? 16 : 1);
+    const sObj = DATA.sectors.find(x => x.id === sectorId);
+    const groupNum = sObj ? sObj.groupNum : (Number(sectorOrGroup) === 2 ? 2 : 1);
+    const isServices = groupNum === 2;
+    const isAgri = isDraft && (sectorId === 2 || sectorId === 3);
+
+    let entityWarning = '';
+    if (entForm === 'qip') {
+      entityWarning = t(
+        'មាត្រា ៨ វដ្ដអាជីវកម្ម៖ គម្រោង QIP មិនត្រូវបានចាត់ថ្នាក់ជា ស.ត.ម. ទេ (ទទួលការលើកទឹកចិត្តក្រោមអនុក្រឹត្យ ១៣៩)។',
+        'Art. 8 Exclusion: QIP projects cannot be classified as SMEs (use Sub-Decree 139).'
+      );
+    } else if (isDraft && entForm === 'ineligible') {
+      entityWarning = t(
+        'មាត្រា ៨ វដ្ដអាជីវកម្ម៖ ការចាត់ថ្នាក់ ស.ត.ម. ថ្មីអនុវត្តតែចំពោះ «សហគ្រាសឯកបុគ្គល» ឬ «ក្រុមហ៊ុនសហកម្មសិទ្ធិ» ប៉ុណ្ណោះ (មិនរាប់ Co., Ltd., ឯកបុគ្គលទទួលខុសត្រូវមានកម្រិត ឬសាខាបរទេសឡើយ)។',
+        'Art. 8 Exclusion: Draft SME classification applies ONLY to Sole Proprietorships & Partnerships (excludes Co., Ltd., single-member LLCs & foreign branches).'
+      );
+    }
+
     if (!hasInput) {
       return {
         tier: 'waiting',
         label: t('រង់ចាំការបញ្ចូលទិន្នន័យ', 'Waiting for input'),
         detail: t('បញ្ចូលចំនួនបុគ្គលិក និងផលរបរប្រចាំឆ្នាំ ដើម្បីកំណត់ខ្នាត ស.ត.ម.', 'Enter staff & annual turnover to classify SME scale'),
+        tieNote: '',
+        entityWarning,
         cls: ''
       };
     }
 
-    // Group 1 (Industry/Agri): Small 250M–1,600M, Medium >1,600M–8,000M
-    // Group 2 (Services/Tourism): Small 250M–1,000M, Medium >1,000M–6,000M
-    const isServices = groupNum === 2;
+    // Thresholds:
+    // Manufacturing / Industry: Small 250M–1,600M, Medium >1,600M–8,000M
+    // Services & Commerce: Small 250M–1,000M, Medium >1,000M–6,000M
+    // Agriculture (Draft Lifecycle Art. 7): Small 250M–1,000M, Medium >1,000M–4,000M
     const minSmall = 250000000;
-    const maxSmall = isServices ? 1000000000 : 1600000000;
-    const maxMed = isServices ? 6000000000 : 8000000000;
+    const maxSmall = (isServices || isAgri) ? 1000000000 : 1600000000;
+    const maxMed = isServices ? 6000000000 : (isAgri ? 4000000000 : 8000000000);
     const sectorType = isServices
       ? t('វិស័យសេវាកម្ម និងទេសចរណ៍', 'Services & Tourism')
-      : t('វិស័យឧស្សាហកម្ម និងកសិកម្ម', 'Industry & Agriculture');
+      : (isAgri ? t('វិស័យកសិកម្ម (មាត្រា ៧)', 'Agriculture (Art. 7)') : t('វិស័យកម្មន្តសាល / ឧស្សាហកម្ម', 'Manufacturing / Industry'));
 
-    // Turnover takes precedence per tie-breaker rule when turnover is entered
+    const hasStaff = String(staffRaw || '').trim() !== '';
+    const staffTier = !hasStaff ? null : (staff < 5 ? 'micro' : (staff <= 49 ? 'small' : (staff <= 199 ? 'medium' : 'large')));
+
     if (turnover > 0) {
-      if (turnover >= minSmall && turnover <= maxSmall) {
+      let tTier = 'large';
+      if (turnover < minSmall) tTier = 'micro';
+      else if (turnover <= maxSmall) tTier = 'small';
+      else if (turnover <= maxMed) tTier = 'medium';
+
+      let tieNote = '';
+      if (staffTier && staffTier !== tTier) {
+        tieNote = t(
+          `វិធានមាត្រា ៧ (ករណីទី ២)៖ បុគ្គលិក (${staff} នាក់) និងផលរបរមិនមានសង្គតិភាព → កំណត់ចំណាត់ថ្នាក់តាមផលរបរប្រចាំឆ្នាំ។`,
+          `Art. 7 Tie-Breaker: Staff (${staff}) and turnover diverge → Annual turnover governs final classification.`
+        );
+      }
+
+      if (tTier === 'small') {
         return {
           tier: 'small',
           label: t('ចំណាត់ថ្នាក់ទី ១៖ សហគ្រាសធុនតូច', 'Small Enterprise (សហគ្រាសធុនតូច)'),
-          detail: `${sectorType} • ផលរបរ ${fmtNum(turnover)} ៛ (≈ $${fmtNum(turnover / 4000)}) • បុគ្គលិក ${staff || '—'} នាក់`,
+          detail: `${sectorType} • ផលរបរ ${fmtNum(turnover)} ៛ (≈ $${fmtNum(turnover / 4000)}) • បុគ្គលិក ${hasStaff ? staff : '—'} នាក់`,
+          tieNote,
+          entityWarning,
           cls: 'scale-box-small'
         };
       }
-      if (turnover > maxSmall && turnover <= maxMed) {
+      if (tTier === 'medium') {
         return {
           tier: 'medium',
           label: t('ចំណាត់ថ្នាក់ទី ២៖ សហគ្រាសធុនមធ្យម', 'Medium Enterprise (សហគ្រាសធុនមធ្យម)'),
-          detail: `${sectorType} • ផលរបរ ${fmtNum(turnover)} ៛ (≈ $${fmtNum(turnover / 4000)}) • បុគ្គលិក ${staff || '—'} នាក់`,
+          detail: `${sectorType} • ផលរបរ ${fmtNum(turnover)} ៛ (≈ $${fmtNum(turnover / 4000)}) • បុគ្គលិក ${hasStaff ? staff : '—'} នាក់`,
+          tieNote,
+          entityWarning,
           cls: 'scale-box-medium'
         };
       }
       return {
         tier: 'outside',
-        label: t('ចំណាត់ថ្នាក់ទី ៣៖ ក្រៅខ្នាត ស.ត.ម.', 'Outside SME Threshold'),
-        detail: turnover < minSmall
-          ? t('ផលរបរក្រោម ២៥០ លានរៀល (សហគ្រាសមីក្រូ / ក្រៅប្រព័ន្ធ — អាចពិនិត្យអនុក្រឹត្យ ២៧២)', 'Turnover below 250M KHR (Micro/Informal)')
-          : t('ផលរបរលើសកម្រិត ស.ត.ម. (សហគ្រាសធុនធំ — អាចពិនិត្យគម្រោង QIP ក្រោមអនុក្រឹត្យ ១៣៩)', 'Turnover exceeds SME ceiling (Large/QIP)'),
+        label: tTier === 'micro'
+          ? t('ចំណាត់ថ្នាក់ទី ៣៖ សហគ្រាសធុនមីក្រូ (<២៥០ លានរៀល)', 'Micro Enterprise (<250M KHR)')
+          : t('ចំណាត់ថ្នាក់ទី ៣៖ ក្រៅខ្នាត ស.ត.ម. (ធុនធំ)', 'Outside SME Threshold (Large)'),
+        detail: tTier === 'micro'
+          ? t('ផលរបរក្រោម ២៥០ លានរៀល — អនុវត្តតាមលិខិតបទដ្ឋានដោយឡែក និងអាចពិនិត្យអនុក្រឹត្យ ២៧២/២៨៩ (សេដ្ឋកិច្ចក្រៅប្រព័ន្ធ)', 'Turnover below 250M KHR (Micro — governed separately / SD 272 & 289)')
+          : `${sectorType} • ផលរបរលើស ${fmtNum(maxMed / 1000000)} លានរៀល (ធុនធំ — អាចពិនិត្យគម្រោង QIP ក្រោមអនុក្រឹត្យ ១៣៩)`,
+        tieNote,
+        entityWarning,
         cls: 'scale-box-outside'
       };
     }
 
     if (staff >= 5 && staff <= 199) {
       return {
-        tier: 'small',
-        label: t('ស្ថិតក្នុងជួរបុគ្គលិក ស.ត.ម. (៥–១៩៩ នាក់)', 'Within SME Staff Range (5–199)'),
-        detail: t('សូមបញ្ចូលផលរបរប្រចាំឆ្នាំ ដើម្បីញែកច្បាស់រវាងធុនតូច ឬធុនមធ្យម', 'Add annual turnover to distinguish Small vs. Medium'),
-        cls: 'scale-box-small'
+        tier: staff <= 49 ? 'small' : 'medium',
+        label: staff <= 49
+          ? t('ស្ថិតក្នុងជួរបុគ្គលិកធុនតូច (៥–៤៩ នាក់)', 'Small Staff Band (5–49)')
+          : t('ស្ថិតក្នុងជួរបុគ្គលិកធុនមធ្យម (៥០–១៩៩ នាក់)', 'Medium Staff Band (50–199)'),
+        detail: t('សូមបញ្ចូលផលរបរប្រចាំឆ្នាំ ដើម្បីផ្ទៀងផ្ទាត់ច្បាស់ (វិធានមាត្រា ៧ យកផលរបរជាគោល)', 'Add annual turnover to confirm final scale per Art. 7'),
+        tieNote: '',
+        entityWarning,
+        cls: staff <= 49 ? 'scale-box-small' : 'scale-box-medium'
       };
     }
     return {
       tier: 'outside',
-      label: t('ចំនួនបុគ្គលិកក្រៅជួរ ៥–១៩៩ នាក់', 'Staff count outside 5–199 range'),
-      detail: t('សម្គាល់៖ ប្រសិនបើបុគ្គលិក និងផលរបរមិនស៊ីគ្នា ត្រូវកំណត់តាមផលរបរប្រចាំឆ្នាំ', 'Tie-breaker: annual turnover determines final scale'),
+      label: staff < 5 ? t('ជួរបុគ្គលិកធុនមីក្រូ (<៥ នាក់)', 'Micro Staff Range (<5)') : t('ចំនួនបុគ្គលិកក្រៅជួរ ៥–១៩៩ នាក់', 'Staff count outside 5–199 range'),
+      detail: t('សម្គាល់៖ ប្រសិនបើបុគ្គលិក និងផលរបរមិនស៊ីគ្នា ត្រូវកំណត់តាមផលរបរប្រចាំឆ្នាំ (មាត្រា ៧)', 'Tie-breaker: annual turnover determines final scale (Art. 7)'),
+      tieNote: '',
+      entityWarning,
       cls: 'scale-box-outside'
     };
   }
@@ -430,9 +488,18 @@
     lines.push(`វិស័យអាទិភាព៖ ${s.fullName}`);
     lines.push(`ក្រុមអាទិភាព៖ ក្រុមអាទិភាពទី ${s.groupNum === 1 ? '១ (ផលិតកម្ម/កសិកម្ម/បច្ចេកវិទ្យា)' : '២ (ទេសចរណ៍ និងសេវាកម្ម)'}`);
     if (includeWizardScale) {
-      const cls = classifyEnterprise(state.wiz.staff, state.wiz.turnover, s.groupNum);
+      const cls = classifyEnterprise(state.wiz.staff, state.wiz.turnover, s.id, state.wiz.fw, state.wiz.entityForm);
+      const entMap = {
+        eligible: 'សហគ្រាសឯកបុគ្គល ឬក្រុមហ៊ុនសហកម្មសិទ្ធិ (មានសិទ្ធិចាត់ថ្នាក់ ស.ត.ម. មាត្រា ៨)',
+        ineligible: 'ក្រុមហ៊ុនមូលធន / មានកម្រិត / សាខាបរទេស (មិនចាត់ថ្នាក់ ស.ត.ម. ក្រោមមាត្រា ៨)',
+        qip: 'គម្រោង QIP (អនុក្រឹត្យ ១៣៩)'
+      };
+      lines.push(`ទម្រង់នីតិបុគ្គល៖ ${entMap[state.wiz.entityForm] || entMap.eligible}`);
+      lines.push(`សញ្ជាតិខ្មែរ ≥ ៥១%៖ ${state.wiz.khmerMajority ? 'បាទ/ចាស (មានសិទ្ធិឥណទានអនុគ្រោះ SME Bank/ARDB/CGCC)' : 'ទេ (មិនគ្រប់លក្ខខណ្ឌមាត្រា ១៧.៤)'}`);
       lines.push(`ខ្នាតសហគ្រាសប៉ាន់ស្មាន៖ ${cls.label}`);
       lines.push(`ព័ត៌មានបញ្ចូល៖ ${cls.detail}`);
+      if (cls.tieNote) lines.push(`សម្គាល់៖ ${cls.tieNote}`);
+      if (cls.entityWarning) lines.push(`ព្រមាន៖ ${cls.entityWarning}`);
     }
     lines.push(`រយៈពេលលើកលែងពន្ធ (សេចក្តីព្រាង ២០២៦)៖ ${dy.startup} ឆ្នាំ (ចាប់ផ្តើម) + ${dy.growth} ឆ្នាំ (រីកចម្រើន) + ${dy.bonus} ឆ្នាំ (មាត្រា ៩) = សរុបដល់ ${dy.max} ឆ្នាំ`);
     lines.push('');
@@ -455,11 +522,16 @@
     lines.push('៥. លក្ខខណ្ឌតម្រូវក្នុងការទទួលបាន៖');
     reqs.forEach(r => lines.push(r));
     lines.push('');
-    lines.push('៦. ឯកសារគតិយុត្តយោង៖');
+    lines.push('៦. ការងារតាមដាន Aftercare & អនុលោមភាព (អនុក្រឹត្យ ២១៤)៖');
+    lines.push('• អនុគ្រោះ ៣ ឆ្នាំដំបូងមិនផាកពិន័យ/ទណ្ឌកម្មរដ្ឋបាល (មាត្រា ២១); អធិការកិច្ច ១ ដង/ឆ្នាំ (មាត្រា ២៣)។');
+    lines.push('• ធុនតូចមិនតម្កល់ ACAR; ធុនមធ្យមលើកលែង ៣ ឆ្នាំដំបូង (មាត្រា ២៥); ចាត់ថ្នាក់ឡើងវិញរៀងរាល់ ៣ ឆ្នាំ (មាត្រា ៣៣)។');
+    lines.push('• បណ្តឹងតវ៉ាមក អ.ស.ត.ម. បើមិនទទួលបានការលើកទឹកចិត្ត (មាត្រា ១៨)។');
+    lines.push('');
+    lines.push('៧. ឯកសារគតិយុត្តយោង៖');
     refs.forEach(r => lines.push(`• ${r.law} — ${r.linkUrl}`));
     if (note && note.text) {
       lines.push('');
-      lines.push('៧. កំណត់ចំណាំផ្ទាល់ខ្លួន៖');
+      lines.push('៨. កំណត់ចំណាំផ្ទាល់ខ្លួន៖');
       lines.push(note.text);
     }
     return lines.join('\n');
@@ -705,12 +777,12 @@
         <!-- Card 3 -->
         <article class="home-card card-lift" data-go="matrix">
           <div class="home-card-icon">${ICONS.doc}</div>
-          <span class="home-step-pill">${esc(t('ផ្នែកទី ៣ • ច្បាប់ & ក្រាហ្វិក', 'Step 3 • Matrix & Laws'))}</span>
+          <span class="home-step-pill">${esc(t('ផ្នែកទី ៣ • ច្បាប់ 28+ & ក្រាហ្វិក', 'Step 3 • Matrix & Laws'))}</span>
           <h3 class="home-card-title font-kh-moul">តារាងប្រៀបធៀប ក្រាហ្វិក<br/>និងឯកសារគតិយុត្ត</h3>
           <p class="home-card-desc">
             ${esc(t(
-              'ពិនិត្យតារាងប្រៀបធៀបវិស័យទាំង ១៨ ក្រាហ្វិកវិភាគច្បាប់ជាធរមាន ធៀបនឹងសេចក្តីព្រាង ២០២៦ និងតំណភ្ជាប់ឯកសារផ្លូវការ GDT, GDCE, MOJ, CCC និងធនាគារ SME។',
-              'Master comparison table, interactive reform charts, and all 8 official legal document links.'
+              'ពិនិត្យតារាង ១៨ វិស័យ, វិធានការពិសេស ៩ ចំណុច & M&A, បណ្ណាល័យច្បាប់ ២៨+ (មានផ្លាកសុពលភាព ៣ ពណ៌) និងតំណភ្ជាប់ PDF ផ្លូវការ GDT, GDCE, MISTI, MOJ។',
+              'Master 18-sector table, 9 non-tax & M&A perks, 28+ verified laws with 3-color validity status & official PDFs.'
             ))}
           </p>
           <span class="home-card-cta">${esc(t('បើកមើលតារាង & ឯកសារ', 'Open Matrix & Laws'))} ›</span>
@@ -718,13 +790,17 @@
       </div>
 
       <div class="home-stats-strip">
+        <button type="button" class="stat-chip wf-hero-btn" data-stat="workflow">
+          <strong class="mono">🔄 3+1+N</strong>
+          <span>${esc(t('ដ្យាក្រាមលំហូរមានចលនា (៨ ជំហាន)', 'Animated Lifecycle Flow'))}</span>
+        </button>
         <button type="button" class="stat-chip" data-stat="all">
           <strong class="mono" style="color:var(--chart-1);">18</strong>
           <span>${esc(t('វិស័យអាទិភាព (ក្រុម ១: ១៥ • ក្រុម ២: ៣)', 'Priority Sectors (15 G1 · 3 G2)'))}</span>
         </button>
-        <button type="button" class="stat-chip" data-stat="new2026">
-          <strong class="mono" style="color:var(--chart-2);">+${newCount}</strong>
-          <span>${esc(t('វិស័យបញ្ចូលថ្មីក្នុងពន្ធដារ ២០២៦', 'Newly Covered in 2026 Draft'))}</span>
+        <button type="button" class="stat-chip" data-stat="laws">
+          <strong class="mono" style="color:var(--chart-2);">28+</strong>
+          <span>${esc(t('កម្រងច្បាប់ផ្លូវការ & សេចក្តីព្រាង ២០២៧', 'Verified Laws & 2027 Drafts'))}</span>
         </button>
         <button type="button" class="stat-chip" data-stat="customs">
           <strong class="mono" style="color:var(--chart-3);">15/18</strong>
@@ -740,8 +816,9 @@
     wrap.querySelectorAll('[data-go]').forEach(c => {
       c.addEventListener('click', () => navigate(c.dataset.go));
     });
+    wrap.querySelector('[data-stat="workflow"]').addEventListener('click', () => openWorkflowModal(state.wiz.sectorId || 1));
     wrap.querySelector('[data-stat="all"]').addEventListener('click', () => jumpToExplorer({}));
-    wrap.querySelector('[data-stat="new2026"]').addEventListener('click', () => jumpToExplorer({ filterTax: 'new2026' }));
+    wrap.querySelector('[data-stat="laws"]').addEventListener('click', () => { state.matrixSubTab = 'laws'; navigate('matrix'); });
     wrap.querySelector('[data-stat="customs"]').addEventListener('click', () => jumpToExplorer({ filterCustoms: 'yes' }));
     wrap.querySelector('[data-stat="notes"]').addEventListener('click', () => navigate('notes'));
   }
@@ -752,7 +829,7 @@
     const s = DATA.sectors.find(x => x.id === state.wiz.sectorId) || DATA.sectors[0];
     const isDraft = state.wiz.fw === 'draft';
     const dy = getDraftYears(s);
-    const scale = classifyEnterprise(state.wiz.staff, state.wiz.turnover, s.groupNum);
+    const scale = classifyEnterprise(state.wiz.staff, state.wiz.turnover, s.id, state.wiz.fw, state.wiz.entityForm);
     const meetsBonus = state.wiz.local || state.wiz.staffGrowth || state.wiz.cluster || s.id === 15;
 
     let startupY = 0, growthY = 0, bonusY = 0, totalY = 0, taxNote = '';
@@ -810,10 +887,24 @@
           <div class="card-head" style="margin-bottom:4px;">
             <div>
               <h3 class="card-title">${esc(t('ក. ប៉ារ៉ាមែត្រចាត់ថ្នាក់សហគ្រាស', 'A. Enterprise Classification'))}</h3>
-              <p class="card-sub">${esc(t('យោងប្រកាស ០០៩/០២៥ និងអនុក្រឹត្យ ១២៤', 'Based on Prakas 009/025 & Sub-Decree 124'))}</p>
+              <p class="card-sub">${esc(t('យោងសេចក្តីព្រាងវដ្ដអាជីវកម្ម មាត្រា ៧–៨ & ប្រកាស ០០៩/០២៥', 'Based on Lifecycle Draft Arts. 7–8 & Prakas 009/025'))}</p>
             </div>
             <button id="wiz-info-btn" type="button" class="btn btn-soft btn-sm">សម្គាល់</button>
           </div>
+
+          <div class="field-group">
+            <label for="wiz-entity" class="field-lbl">${esc(t('ទម្រង់នីតិបុគ្គល (មាត្រា ៨)', 'Legal Entity Form (Art. 8)'))}</label>
+            <select id="wiz-entity" class="select">
+              <option value="eligible" ${state.wiz.entityForm === 'eligible' ? 'selected' : ''}>សហគ្រាសឯកបុគ្គល ឬក្រុមហ៊ុនសហកម្មសិទ្ធិ (មានសិទ្ធិ ស.ត.ម.)</option>
+              <option value="ineligible" ${state.wiz.entityForm === 'ineligible' ? 'selected' : ''}>ក្រុមហ៊ុនមូលធន (Co., Ltd.) / ឯកបុគ្គលមានកម្រិត / សាខាបរទេស</option>
+              <option value="qip" ${state.wiz.entityForm === 'qip' ? 'selected' : ''}>គម្រោងវិនិយោគ QIP (អនុក្រឹត្យ ១៣៩)</option>
+            </select>
+          </div>
+
+          <label class="check-row" style="padding:4px 2px;">
+            <input id="wiz-khmer" type="checkbox" ${state.wiz.khmerMajority ? 'checked' : ''} />
+            <span>${esc(t('ម្ចាស់ភាគហ៊ុនសញ្ជាតិខ្មែរ ≥ ៥១% (ឥណទានអនុគ្រោះ — មាត្រា ១៧.៤)', 'Khmer ownership ≥ 51% (SME Bank / CGCC — Art. 17.4)'))}</span>
+          </label>
 
           <div class="field-group">
             <div class="field-head">
@@ -881,10 +972,14 @@
             <div class="scale-box ${scale.cls}">
               <div>
                 <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);">${esc(t('លទ្ធផលចាត់ថ្នាក់ខ្នាតអាជីវកម្ម', 'Enterprise Scale Classification'))}</div>
-                <div class="font-kh-moul" style="font-size:15px;color:var(--navy);margin-top:2px;">${esc(scale.label)}</div>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(scale.detail)}</div>
+                <div id="wiz-scale-lbl" class="font-kh-moul" style="font-size:15px;color:var(--navy);margin-top:2px;">${esc(scale.label)}</div>
+                <div id="wiz-scale-detail" style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(scale.detail)}</div>
               </div>
               <span class="badge ${s.groupNum === 1 ? 'badge-g1' : 'badge-g2'}">${s.groupNum === 1 ? 'ក្រុមអាទិភាពទី ១' : 'ក្រុមអាទិភាពទី ២'}</span>
+            </div>
+            <div id="wiz-scale-alerts" class="stack-sm ${(scale.tieNote || scale.entityWarning) ? '' : 'hidden'}">
+              ${scale.tieNote ? `<div class="sub-block sub-block-accent" style="font-size:12px;">ℹ️ <strong>${esc(scale.tieNote)}</strong></div>` : ''}
+              ${scale.entityWarning ? `<div class="sub-block sub-block-danger" style="font-size:12px;color:var(--danger);">⚠️ <strong>${esc(scale.entityWarning)}</strong></div>` : ''}
             </div>
           </div>
 
@@ -958,9 +1053,27 @@
             <div class="glass-card stack-sm">
               <div style="font-weight:700;color:var(--navy);font-size:13px;">${esc(t('មិនមែនសារពើពន្ធ & កម្ចី', 'Non-Tax & Loans'))}</div>
               <div style="font-size:12px;color:var(--text-muted);line-height:1.6;">
-                ធនាគារ SME (ដល់ <strong>$500,000</strong>), CGCC, SDF, CamDX ៣ ថ្ងៃ${isDraft ? ', លើកលែងកម្រៃទម្រង់ ១ & ៣, Innovation Voucher, Go Digital' : ''}។
+                ${state.wiz.khmerMajority
+                  ? '✅ ធនាគារ SME (ដល់ <strong>$500,000</strong>), ARDB & CGCC (ខ្មែរ ≥៥១%), '
+                  : '⚠️ ឥណទានអនុគ្រោះខ្មែរ ≥៥១% (មិនគ្រប់លក្ខខណ្ឌមាត្រា ១៧.៤), '}
+                SDF, CamDX ៣ ថ្ងៃ${isDraft ? ', លើកលែងកម្រៃទម្រង់ ១ & ៣, Innovation Voucher, Go Digital' : ''}។
                 ${s.ntExtra ? `<div style="margin-top:5px;color:var(--text);font-weight:600;">${esc(s.ntExtra)}</div>` : ''}
               </div>
+            </div>
+          </div>
+
+          <!-- Lifecycle & Aftercare Summary Strip -->
+          <div class="glass-card stack-sm" style="padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="font-weight:700;color:var(--navy);font-size:13px;">🛡️ ${esc(t('សិទ្ធិអនុគ្រោះវដ្ដអាជីវកម្ម & កាតព្វកិច្ចតាមដាន Aftercare (អនុក្រឹត្យ ២១៤)', 'Lifecycle Relief & Aftercare Obligations (SD 214)'))}</div>
+              <button id="wiz-wf-anim-btn" type="button" class="btn btn-soft btn-sm">🔄 ដ្យាក្រាម 3+1+N មានចលនា</button>
+            </div>
+            <div class="tag-row">
+              <span class="badge badge-valid">អនុគ្រោះ ៣ ឆ្នាំមិនផាកពិន័យ (មាត្រា ២១)</span>
+              <span class="badge badge-valid">អធិការកិច្ច ១ ដង/ឆ្នាំ (មាត្រា ២៣)</span>
+              <span class="badge badge-valid">${scale.tier === 'small' ? 'ធុនតូច៖ មិនតម្កល់ ACAR (មាត្រា ២៥)' : 'ធុនមធ្យម៖ លើកលែង ACAR ៣ ឆ្នាំ (មាត្រា ២៥)'}</span>
+              <span class="badge badge-draft">ចាត់ថ្នាក់ឡើងវិញរៀងរាល់ ៣ ឆ្នាំ (មាត្រា ៣៣)</span>
+              <span class="badge">បណ្តឹងតវ៉ា អ.ស.ត.ម. (មាត្រា ១៨)</span>
             </div>
           </div>
         </div>
@@ -983,6 +1096,14 @@
       e.target.value = digits ? fmtNum(digits) : '';
       updateWizardScaleLive();
     });
+    document.getElementById('wiz-entity').addEventListener('change', e => {
+      state.wiz.entityForm = e.target.value;
+      renderWizard();
+    });
+    document.getElementById('wiz-khmer').addEventListener('change', e => {
+      state.wiz.khmerMajority = e.target.checked;
+      renderWizard();
+    });
     document.getElementById('wiz-sector').addEventListener('change', e => {
       state.wiz.sectorId = Number(e.target.value);
       renderWizard();
@@ -997,6 +1118,7 @@
     document.getElementById('wiz-scale-info-top').addEventListener('click', openScaleInfoModal);
     document.getElementById('wiz-copy-btn').addEventListener('click', () => openSummaryModal(s.id, true));
     document.getElementById('wiz-wf-btn').addEventListener('click', () => openWorkflowModal(s.id));
+    document.getElementById('wiz-wf-anim-btn').addEventListener('click', () => openWorkflowModal(s.id));
     document.getElementById('wiz-star-btn').addEventListener('click', () => toggleBookmark(s.id));
     document.getElementById('wiz-detail-btn').addEventListener('click', () => openDrawer(s.id));
     document.getElementById('wiz-back-home').addEventListener('click', () => navigate('home'));
@@ -1005,15 +1127,25 @@
 
   function updateWizardScaleLive() {
     const s = DATA.sectors.find(x => x.id === state.wiz.sectorId) || DATA.sectors[0];
-    const scale = classifyEnterprise(state.wiz.staff, state.wiz.turnover, s.groupNum);
+    const scale = classifyEnterprise(state.wiz.staff, state.wiz.turnover, s.id, state.wiz.fw, state.wiz.entityForm);
     const usdEl = document.getElementById('wiz-usd-hint');
     const usdVal = Number(String(state.wiz.turnover || '').replace(/[^\d]/g, '')) / 4000;
     if (usdEl) usdEl.textContent = usdVal > 0 ? '≈ $' + fmtNum(usdVal) : '';
     const box = document.querySelector('#view-wizard .scale-box');
     if (box) {
       box.className = 'scale-box ' + scale.cls;
-      box.querySelector('.font-kh-moul').textContent = scale.label;
-      box.querySelectorAll('div')[3].textContent = scale.detail;
+      const lblEl = document.getElementById('wiz-scale-lbl');
+      const detEl = document.getElementById('wiz-scale-detail');
+      if (lblEl) lblEl.textContent = scale.label;
+      if (detEl) detEl.textContent = scale.detail;
+    }
+    const alertsEl = document.getElementById('wiz-scale-alerts');
+    if (alertsEl) {
+      const html = [];
+      if (scale.tieNote) html.push(`<div class="sub-block sub-block-accent" style="font-size:12px;">ℹ️ <strong>${esc(scale.tieNote)}</strong></div>`);
+      if (scale.entityWarning) html.push(`<div class="sub-block sub-block-danger" style="font-size:12px;color:var(--danger);">⚠️ <strong>${esc(scale.entityWarning)}</strong></div>`);
+      alertsEl.innerHTML = html.join('');
+      alertsEl.classList.toggle('hidden', html.length === 0);
     }
   }
 
@@ -1275,13 +1407,14 @@
       <div class="section-banner">
         <div>
           <div class="banner-kicker">${esc(t('ផ្នែកទី ៣ • ទិដ្ឋភាពទូទៅ តារាង និងឯកសារផ្លូវការ', 'Step 3 • Master Table, Analytics & Legal Hub'))}</div>
-          <h2 class="banner-title font-kh-moul">តារាងប្រៀបធៀប ក្រាហ្វិកវិភាគ និងឯកសារគតិយុត្តទាំង ៨</h2>
-          <p class="banner-sub">${esc(t('ប្រៀបធៀបវិស័យទាំង ១៨ វិភាគការកែទម្រង់ឆ្នាំ២០២៦ និងបើកតំណភ្ជាប់ផ្លូវការ', 'Compare all 18 sectors, inspect reform analytics & access official links'))}</p>
+          <h2 class="banner-title font-kh-moul">តារាងប្រៀបធៀប វិធានការពិសេស និងកម្រងច្បាប់ (${(DATA.legalLibrary || DATA.refs).length})</h2>
+          <p class="banner-sub">${esc(t('ប្រៀបធៀបវិស័យ ១៨ វិភាគ ៩ វិធានការពិសេស រំហូរ 3+1+N និងបណ្ណាល័យច្បាប់ផ្លូវការធ្នូ ២០២៦', 'Compare 18 sectors, explore 9 special perks, 3+1+N flow & 28+ official legal texts'))}</p>
         </div>
-        <div class="seg-group" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);">
-          <button type="button" class="seg-btn ${state.matrixSubTab === 'table' ? 'active' : ''}" data-msub="table" style="${state.matrixSubTab === 'table' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t('ទម្រង់តារាង (១៨)', 'Table'))}</button>
-          <button type="button" class="seg-btn ${state.matrixSubTab === 'analytics' ? 'active' : ''}" data-msub="analytics" style="${state.matrixSubTab === 'analytics' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t('ក្រាហ្វិក & កែទម្រង់', 'Analytics'))}</button>
-          <button type="button" class="seg-btn ${state.matrixSubTab === 'laws' ? 'active' : ''}" data-msub="laws" style="${state.matrixSubTab === 'laws' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t('ឯកសារច្បាប់ (៨)', 'Laws'))}</button>
+        <div class="seg-group" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.28);flex-wrap:wrap;">
+          <button type="button" class="seg-btn ${state.matrixSubTab === 'table' ? 'active' : ''}" data-msub="table" style="${state.matrixSubTab === 'table' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t('តារាង (១៨)', 'Table'))}</button>
+          <button type="button" class="seg-btn ${state.matrixSubTab === 'analytics' ? 'active' : ''}" data-msub="analytics" style="${state.matrixSubTab === 'analytics' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t('ក្រាហ្វិកវិភាគ', 'Analytics'))}</button>
+          <button type="button" class="seg-btn ${state.matrixSubTab === 'special' ? 'active' : ''}" data-msub="special" style="${state.matrixSubTab === 'special' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t('វិធានការពិសេស & 3+1+N', 'Special Perks'))}</button>
+          <button type="button" class="seg-btn ${state.matrixSubTab === 'laws' ? 'active' : ''}" data-msub="laws" style="${state.matrixSubTab === 'laws' ? 'background:#fff;color:#0c4a6e;' : 'color:#e0f2fe;'}">${esc(t(`ឯកសារច្បាប់ (${(DATA.legalLibrary || DATA.refs).length})`, 'Laws'))}</button>
         </div>
       </div>
 
@@ -1302,6 +1435,7 @@
     const subHost = document.getElementById('mtx-sub-content');
     if (state.matrixSubTab === 'table') renderMatrixTable(subHost);
     else if (state.matrixSubTab === 'analytics') renderMatrixAnalytics(subHost);
+    else if (state.matrixSubTab === 'special') renderMatrixSpecial(subHost);
     else renderMatrixLaws(subHost);
   }
 
@@ -1595,26 +1729,151 @@
     tip.style.top = Math.max(8, top) + 'px';
   }
 
+  function renderMatrixSpecial(host) {
+    const measures = DATA.specialMeasures || [];
+    const acList = DATA.aftercareProtocol || [];
+
+    host.innerHTML = `
+      <div class="glass-card stack-sm" style="border-color:var(--primary);">
+        <div class="card-head" style="margin-bottom:0;">
+          <div>
+            <h3 class="card-title font-kh-moul">🔄 ដ្យាក្រាមលំហូរវដ្ដអាជីវកម្ម «៣+១+N» & ការលើកទឹកចិត្តមានចលនា</h3>
+            <p class="card-sub">ពិនិត្យដំណើរទាំង ៨ ជំហាន ពីការចុះបញ្ជី ២ ថ្ងៃ → ច្រកលើកទឹកចិត្តស្វ័យប្រវត្តិ (ពន្ធ/គយ/ហិរញ្ញវត្ថុ) → អនុគ្រោះ ៣ ឆ្នាំ → តាមដាន Aftercare (អនុក្រឹត្យ ២១៤)</p>
+          </div>
+          <button id="sp-open-wf" type="button" class="btn btn-primary">▶ បើកដ្យាក្រាមមានចលនា</button>
+        </div>
+      </div>
+
+      <div class="glass-card stack-sm">
+        <div class="card-head" style="margin-bottom:0;">
+          <div>
+            <h3 class="card-title">${esc(t('៩ វិធានការមិនមែនសារពើពន្ធ & ការលើកទឹកចិត្ត M&A (សេចក្តីព្រាង មាត្រា ១២ & ១៧)', '9 Non-Tax Measures & M&A Perks'))}</h3>
+            <p class="card-sub">${esc(t('អត្ថប្រយោជន៍ថ្មីៗសម្រាប់ផ្សព្វផ្សាយ និងប្រឹក្សាជូនម្ចាស់អាជីវកម្ម', 'Click Copy to share these perks cleanly via Telegram'))}</p>
+          </div>
+          <button id="sp-copy-perks" type="button" class="btn btn-soft btn-sm">📋 ចម្លងវិធានការទាំង ៩</button>
+        </div>
+        <div class="three-col">
+          ${measures.map(m => `
+            <div class="sub-block stack-sm">
+              <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+                <span class="badge badge-g1">${esc(m.tag)}</span>
+              </div>
+              <div style="font-weight:700;color:var(--navy);font-size:13px;">${esc(m.title)}</div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">${esc(m.desc)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="glass-card stack-sm">
+        <div class="card-head" style="margin-bottom:0;">
+          <div>
+            <h3 class="card-title">🛡️ ${esc(t('បន្ទះត្រួតពិនិត្យមន្ត្រី Aftercare & អនុលោមភាព (អនុក្រឹត្យ ២១៤)', 'Aftercare Officer Monitoring Protocol'))}</h3>
+            <p class="card-sub">${esc(t('ចំណុចស្នូលសម្រាប់តាមដានអាយុកាលអនុគ្រោះ វិន័យគយ និងសិទ្ធិប្តឹងតវ៉ា', 'Grounded in RD 918, SD 214, and Draft Sub-Decrees'))}</p>
+          </div>
+          <button id="sp-copy-ac" type="button" class="btn btn-soft btn-sm">📋 ចម្លងណែនាំ Aftercare</button>
+        </div>
+        <div class="two-col">
+          ${acList.map(ac => `
+            <div class="sub-block stack-sm">
+              <div style="font-weight:700;color:var(--navy);font-size:12.5px;">${esc(ac.phase)}</div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">${esc(ac.rule)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('sp-open-wf').addEventListener('click', () => openWorkflowModal(state.wiz.sectorId || 1));
+    document.getElementById('sp-copy-perks').addEventListener('click', () => {
+      const txt = 'វិធានការមិនមែនសារពើពន្ធ និង M&A សម្រាប់ ស.ត.ម. (សេចក្តីព្រាងមាត្រា ១២ & ១៧)\n\n' +
+        measures.map(m => `• [${m.tag}] ${m.title}៖ ${m.desc}`).join('\n');
+      copyToClipboard(txt);
+    });
+    document.getElementById('sp-copy-ac').addEventListener('click', () => {
+      const txt = 'បញ្ជីតាមដាន Aftercare (អ.ស.ត.ម. — អនុក្រឹត្យ ២១៤)\n\n' +
+        acList.map(ac => `• ${ac.phase}៖ ${ac.rule}`).join('\n');
+      copyToClipboard(txt);
+    });
+  }
+
   function renderMatrixLaws(host) {
+    const lib = DATA.legalLibrary || [];
+    const exp = DATA.expiredLaws || [];
+    const portals = DATA.monitoringPortals || [];
+
+    const countBy = cat => lib.filter(x => x.cat === cat).length;
+    const filters = [
+      { v: 'all', l: `ទាំងអស់ (${lib.length})` },
+      { v: 'draft', l: `🟡 សេចក្តីព្រាង ២០២៦–២០២៧ (${countBy('draft')})` },
+      { v: 'governance', l: `អភិបាលកិច្ច/អ.ស.ត.ម. (${countBy('governance')})` },
+      { v: 'tax', l: `ពន្ធដារ (${countBy('tax')})` },
+      { v: 'customs', l: `គយ (${countBy('customs')})` },
+      { v: 'nontax', l: `មិនមែនសារពើពន្ធ (${countBy('nontax')})` },
+      { v: 'expired', l: `🔴 ផុតកំណត់/និរាករណ៍ (${exp.length})` }
+    ];
+
+    const showExpiredOnly = state.lawFilter === 'expired';
+    const filteredLib = showExpiredOnly
+      ? []
+      : lib.filter(x => state.lawFilter === 'all' || x.cat === state.lawFilter);
+
     host.innerHTML = `
       <div class="glass-card stack-sm">
         <div class="card-head" style="margin-bottom:0;">
           <div>
-            <h3 class="card-title">${esc(t('បណ្ណាល័យឯកសារគតិយុត្តទាំង ៨ និងតំណភ្ជាប់ផ្លូវការ', 'Official Legal Reference Library (8 Sources)'))}</h3>
-            <p class="card-sub">${esc(t('តំណភ្ជាប់ផ្ទាល់ទៅ GDT, GDCE, MOJ PDF, CCC និងធនាគារ SME', 'Direct links from Google Sheet'))}</p>
+            <h3 class="card-title">${esc(t(`បណ្ណាល័យឯកសារគតិយុត្តផ្លូវការ (${lib.length} លិខិតបទដ្ឋាន + ${exp.length} ប្រុងប្រយ័ត្ន)`, 'Verified Official Legal Compendium'))}</h3>
+            <p class="card-sub">${esc(t('បង្រួបបង្រួមពីកម្រងច្បាប់ធ្នូ ២០២៦ និងសេចក្តីព្រាងទាំង ២ — មានតំណ PDF ផ្លូវការ GDT, GDCE, MISTI, MEF, MOJ', 'Full December 2026 compendium with 3-color validity badges & official links'))}</p>
           </div>
           <div class="filter-row" id="law-pills"></div>
         </div>
-        <div id="law-grid" class="two-col"></div>
+
+        <div class="sub-block sub-block-warn" style="font-size:12px;">
+          <strong>ចំណាំគតិយុត្ត៖</strong> គិតត្រឹមខែធ្នូ ឆ្នាំ២០២៦ សេចក្តីព្រាងអនុក្រឹត្យថ្មីទាំង ២ មិនទាន់ចុះលេខផ្សព្វផ្សាយផ្លូវការនៅឡើយទេ ដូច្នេះ 🟢 <strong>លិខិតបទដ្ឋានឆ្នាំ ២០១៨–២០២៦</strong> នៅតែជាច្បាប់ជាធរមាននាពេលបច្ចុប្បន្ន (សេចក្តីព្រាងលើកទឹកចិត្តគ្រោងអនុវត្ត <strong>០១ មករា ២០២៧</strong>)។
+        </div>
+
+        ${!showExpiredOnly ? `<div id="law-grid" class="two-col"></div>` : ''}
+      </div>
+
+      ${(state.lawFilter === 'all' || state.lawFilter === 'expired') ? `
+        <div class="glass-card stack-sm" style="border-color:rgba(239,68,68,0.4);">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <h3 class="card-title" style="color:var(--danger);">🔴 ${esc(t('បញ្ជីច្បាប់ផុតកំណត់ / និរាករណ៍ (ហាមដកស្រង់ច្រឡំ)', 'Expired / Repealed Laws — Do Not Mis-Cite'))}</h3>
+              <p class="card-sub">${esc(t('ញែកដាច់ដើម្បីធានាភាពសុក្រឹតក្នុងការស្រាវជ្រាវ និងការប្រឹក្សារបស់មន្ត្រី Aftercare', 'Section 5 verification guide'))}</p>
+            </div>
+          </div>
+          <div class="two-col">
+            ${exp.map(e => `
+              <div class="sub-block sub-block-danger stack-sm">
+                <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                  <span class="badge badge-expired">${esc(e.status)}</span>
+                </div>
+                <div style="font-weight:700;color:var(--navy);">${esc(e.num)}</div>
+                <div style="font-size:12.5px;font-weight:600;">${esc(e.title)}</div>
+                <div style="font-size:12px;color:var(--text-muted);">${esc(e.reason)}</div>
+                <div><a href="${esc(e.linkUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">${esc(e.linkLabel)}</a></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="glass-card stack-sm">
+        <h3 class="card-title">🌐 ${esc(t('ថ្នាលតាមដានច្បាប់ផ្លូវការទាំង ៦ (រាជកិច្ចឌីជីថល និងក្រសួងពាក់ព័ន្ធ)', '6 Official Monitoring Portals'))}</h3>
+        <div class="three-col">
+          ${portals.map(p => `
+            <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="sub-block card-lift" style="text-decoration:none;color:inherit;display:block;">
+              <div style="font-weight:700;color:var(--link);font-size:13px;">${esc(p.name)} ↗</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${esc(p.desc)}</div>
+            </a>
+          `).join('')}
+        </div>
       </div>
     `;
 
     const lp = document.getElementById('law-pills');
-    [
-      { v: 'all', l: 'ទាំងអស់ (៨)' },
-      { v: 'existing', l: 'ជាធរមាន (៧)' },
-      { v: 'draft', l: 'សេចក្តីព្រាង (១)' }
-    ].forEach(it => {
+    filters.forEach(it => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'pill' + (state.lawFilter === it.v ? ' active' : '');
@@ -1624,31 +1883,34 @@
     });
 
     const lg = document.getElementById('law-grid');
-    DATA.refs
-      .filter(r => state.lawFilter === 'all' || (state.lawFilter === 'draft' ? r.isDraft : !r.isDraft))
-      .forEach(r => {
+    if (lg) {
+      filteredLib.forEach(r => {
+        const isDraft = r.status === 'draft';
         const d = document.createElement('div');
-        d.className = 'sub-block stack-sm';
+        d.className = `sub-block stack-sm ${isDraft ? 'sub-block-warn' : ''}`;
         d.style.justifyContent = 'space-between';
         d.innerHTML = `
           <div class="stack-sm">
-            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-              <span class="badge ${r.isDraft ? 'badge-new' : 'badge-g1'}">${r.isDraft ? 'សេចក្តីព្រាងថ្មី' : 'ជាធរមាន'}</span>
-              <span class="badge mono">${r.sectorIds.length}/18 វិស័យ</span>
+            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="badge ${isDraft ? 'badge-draft' : 'badge-valid'}">${isDraft ? '🟡 សេចក្តីព្រាង' : '🟢 នៅមានសុពលភាព'}</span>
+              <span class="badge">${esc(r.date)}</span>
             </div>
-            <div style="font-weight:700;color:var(--navy);">${esc(r.law)}</div>
-            <div style="font-size:12px;color:var(--text-muted);">${esc(r.articles)}</div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--sky-600);">${esc(r.typeAndNum)}</div>
+            <div style="font-weight:700;color:var(--navy);">${esc(r.title)}</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">${esc(r.summary)}</div>
             <div class="tag-row">
-              ${r.sectorIds.map(sid => `<button type="button" class="pill mono" style="padding:2px 8px;" data-lsid="${sid}">#${sid}</button>`).join('')}
+              ${(r.sectorIds || []).slice(0, 6).map(sid => `<button type="button" class="pill mono" style="padding:2px 7px;" data-lsid="${sid}">#${sid}</button>`).join('')}
+              ${(r.sectorIds || []).length > 6 ? `<span class="badge mono">${r.sectorIds.length}/18 វិស័យ</span>` : ''}
             </div>
           </div>
-          <div style="padding-top:9px;border-top:1px solid var(--border-subtle);">
-            <a href="${esc(r.linkUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">${esc(r.linkText)}</a>
+          <div class="filter-bar" style="padding-top:9px;border-top:1px solid var(--border-subtle);">
+            ${(r.links || []).map(lk => `<a href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">${esc(lk.label)}</a>`).join('')}
           </div>
         `;
         d.querySelectorAll('[data-lsid]').forEach(b => b.addEventListener('click', () => openDrawer(Number(b.dataset.lsid))));
         lg.appendChild(d);
       });
+    }
   }
 
   // ==================== VIEW 4: BOOKMARKS & NOTES MANAGER ====================
@@ -2033,6 +2295,24 @@
           </div>
         `).join('')}
       </div>
+
+      <!-- 7. Aftercare Officer Monitoring & Compliance Panel (SD 214 + RD 918) -->
+      <div class="glass-card stack-sm">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 class="card-title">៧. ការតាមដាន Aftercare & អនុលោមភាព (អនុក្រឹត្យ ២១៤)</h3>
+          <button id="dr-copy-aftercare" type="button" class="btn btn-soft btn-sm">📋 ចម្លងណែនាំ Aftercare</button>
+        </div>
+        ${s.groupNum === 1
+          ? `<div class="sub-block sub-block-success" style="font-size:12px;">✅ <strong>ក្រុមទី ១ (គយ & Masterlist)៖</strong> អនុក្រឹត្យ ៥០ ប្រើធាតុចូល ≤២ ឆ្នាំ; សេចក្តីព្រាងមាត្រា ១៣–១៦ ធុនតូចហាមនាំចូលលើសផលរបរអតិបរមា និងហាមលក់/ផ្ទេរទំនិញរដ្ឋបន្ទុក។</div>`
+          : `<div class="sub-block sub-block-warn" style="font-size:12px;">ℹ️ <strong>ក្រុមទី ២ (ទេសចរណ៍/សេវាកម្ម)៖</strong> មិនរាប់បញ្ចូលក្នុងលើកលែងគយទេ (អនុក្រឹត្យ ៥០ / មាត្រា ១៤)។ ចំពោះអនុក្រឹត្យ ២៧២៖ ធុនតូចចុះស្ម័គ្រចិត្តដល់ ២០២៨ តែធុនមធ្យមកំណត់ ២០២៤–២០២៥។</div>`}
+        <div class="stack-sm">
+          ${(DATA.aftercareProtocol || []).map(ac => `
+            <div class="sub-block" style="font-size:12px;">
+              <strong style="color:var(--navy);">${esc(ac.phase)}៖</strong> <span style="color:var(--text-muted);">${esc(ac.rule)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
     `;
 
     const noteInput = document.getElementById('dr-note-input');
@@ -2082,6 +2362,19 @@
       copyToClipboard(`លក្ខខណ្ឌតម្រូវ — ${s.fullName}\n\n` + reqs.join('\n\n'));
     });
 
+    const acCopyBtn = document.getElementById('dr-copy-aftercare');
+    if (acCopyBtn) {
+      acCopyBtn.addEventListener('click', () => {
+        const acLines = [
+          `ការណែនាំតាមដាន Aftercare (អ.ស.ត.ម. — អនុក្រឹត្យ ២១៤)`,
+          `វិស័យ៖ ${s.fullName}`,
+          '',
+          ...(DATA.aftercareProtocol || []).map(ac => `• ${ac.phase}: ${ac.rule}`)
+        ];
+        copyToClipboard(acLines.join('\n'));
+      });
+    }
+
     body.scrollTop = 0;
     document.getElementById('detail-modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -2095,55 +2388,76 @@
   }
 
   // ==================== CENTER MODALS (SCALE INFO, COPY SUMMARY, VISUAL WORKFLOW) ====================
-  function openCenterModal(title, sub, bodyHtml, footerHtml) {
+  function openCenterModal(title, sub, bodyHtml, footerHtml, wide) {
     document.getElementById('cm-title').textContent = title;
     document.getElementById('cm-sub').textContent = sub || '';
     document.getElementById('cm-body').innerHTML = bodyHtml;
     document.getElementById('cm-footer').innerHTML = footerHtml;
+    const cmBox = document.querySelector('#center-modal-root .center-modal');
+    if (cmBox) cmBox.classList.toggle('center-modal-wide', Boolean(wide));
     document.getElementById('center-modal-root').classList.remove('hidden');
   }
 
   function closeCenterModal() {
+    if (wfTimer) {
+      clearInterval(wfTimer);
+      wfTimer = null;
+    }
+    const cmBox = document.querySelector('#center-modal-root .center-modal');
+    if (cmBox) cmBox.classList.remove('center-modal-wide');
     document.getElementById('center-modal-root').classList.add('hidden');
   }
 
   function openScaleInfoModal() {
     openCenterModal(
-      'ការចាត់ថ្នាក់សហគ្រាសធុនតូច និងមធ្យម',
-      'យោងប្រកាសលេខ ០០៩/០២៥ សហវ.ប្រក និងអនុក្រឹត្យលេខ ១២៤',
+      'ការចាត់ថ្នាក់សហគ្រាសធុនមីក្រូ តូច និងមធ្យម',
+      'យោងសេចក្តីព្រាងអនុក្រឹត្យគ្រប់គ្រងវដ្ដអាជីវកម្ម មាត្រា ៧–៨ និងប្រកាស ០០៩/០២៥',
       `
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
                 <th>វិស័យ</th>
+                <th>ធុនមីក្រូ</th>
                 <th>សហគ្រាសធុនតូច</th>
                 <th>សហគ្រាសធុនមធ្យម</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td style="font-weight:700;color:var(--navy);">ឧស្សាហកម្ម និងកសិកម្ម (ក្រុមទី ១)</td>
-                <td>បុគ្គលិក ៥–១៩៩ នាក់<br/>ផលរបរ ២៥០–១,៦០០ លានរៀល</td>
-                <td>បុគ្គលិក ៥–១៩៩ នាក់<br/>ផលរបរ >១,៦០០–៨,០០០ លានរៀល</td>
+                <td style="font-weight:700;color:var(--navy);">កម្មន្តសាល / ឧស្សាហកម្ម</td>
+                <td>&lt;៥ នាក់<br/>&lt;២៥០ លាន៛</td>
+                <td>៥–៤៩ នាក់<br/>២៥០–១,៦០០ លាន៛</td>
+                <td>៥០–១៩៩ នាក់<br/>&gt;១,៦០០–៨,០០០ លាន៛</td>
               </tr>
               <tr>
-                <td style="font-weight:700;color:var(--navy);">សេវាកម្ម និងទេសចរណ៍ (ក្រុមទី ២)</td>
-                <td>បុគ្គលិក ៥–១៩៩ នាក់<br/>ផលរបរ ២៥០–១,០០០ លានរៀល</td>
-                <td>បុគ្គលិក ៥–១៩៩ នាក់<br/>ផលរបរ >១,០០០–៦,០០០ លានរៀល</td>
+                <td style="font-weight:700;color:var(--navy);">កសិកម្ម (មាត្រា ៧ ព្រាង)</td>
+                <td>&lt;៥ នាក់<br/>&lt;២៥០ លាន៛</td>
+                <td>៥–៤៩ នាក់<br/>២៥០–១,០០០ លាន៛</td>
+                <td>៥០–១៩៩ នាក់<br/>&gt;១,០០០–៤,០០០ លាន៛</td>
+              </tr>
+              <tr>
+                <td style="font-weight:700;color:var(--navy);">សេវាកម្ម និងពាណិជ្ជកម្ម</td>
+                <td>&lt;៥ នាក់<br/>&lt;២៥០ លាន៛</td>
+                <td>៥–៤៩ នាក់<br/>២៥០–១,០០០ លាន៛</td>
+                <td>៥០–១៩៩ នាក់<br/>&gt;១,០០០–៦,០០០ លាន៛</td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="sub-block sub-block-accent">
-          <strong>វិធានកាត់សេចក្តី៖</strong> ក្នុងករណីចំនួនបុគ្គលិក និងផលរបរប្រចាំឆ្នាំមិនស៊ីគ្នា ត្រូវកំណត់ចំណាត់ថ្នាក់សហគ្រាសដោយផ្អែកលើ <strong>ផលរបរប្រចាំឆ្នាំ</strong>។
+          <strong>វិធានមាត្រា ៧ (ករណីទី ២)៖</strong> ប្រសិនបើចំនួនបុគ្គលិក និងផលរបរប្រចាំឆ្នាំមិនមានសង្គតិភាពគ្នា ត្រូវកំណត់ចំណាត់ថ្នាក់ដោយផ្អែកលើ <strong>ទំហំផលរបរប្រចាំឆ្នាំ</strong>។
+        </div>
+        <div class="sub-block sub-block-warn">
+          <strong>លក្ខខណ្ឌទម្រង់នីតិបុគ្គល (មាត្រា ៨ វដ្ដអាជីវកម្ម)៖</strong> ការចាត់ថ្នាក់ ស.ត.ម. អនុវត្តតែចំពោះ <strong>សហគ្រាសឯកបុគ្គល ឬក្រុមហ៊ុនសហកម្មសិទ្ធិ</strong> ប៉ុណ្ណោះ *(មិនរាប់បញ្ចូល៖ ឯកបុគ្គលទទួលខុសត្រូវមានកម្រិត, សហគ្រាសសាធារណៈ, ក្រុមហ៊ុនមូលធន Co., Ltd., សាខា/បុត្រសម្ព័ន្ធបរទេស, ក្រុមហ៊ុនបោះផ្សាយមូលបត្រ និងគម្រោង QIP)*។
         </div>
         <div class="sub-block">
-          • <strong>បុគ្គលិកពេញម៉ោង៖</strong> ធ្វើការ ៨ ម៉ោង/ថ្ងៃ ឬ ៤៨ ម៉ោង/សប្តាហ៍ ក្រោមកិច្ចសន្យាលាយលក្ខណ៍អក្សរ ឬផ្ទាល់មាត់ (មិនរាប់បញ្ចូលកម្មករប្រចាំថ្ងៃ ឬតាមរដូវកាល)។<br/>
-          • <strong>ផលរបរប្រចាំឆ្នាំ៖</strong> ចំណូលសរុបពីការលក់ទំនិញ ឬសេវាមុនកាត់ពន្ធ និងចំណាយ (មិនរាប់បញ្ចូលទ្រព្យសកម្ម ដូចជាដី អគារ ឬគ្រឿងចក្រ)។
+          • <strong>បុគ្គលិកពេញម៉ោង៖</strong> ធ្វើការ ៨ ម៉ោង/ថ្ងៃ ឬ ៤៨ ម៉ោង/សប្តាហ៍ (មិនរាប់កម្មករប្រចាំថ្ងៃ ឬតាមរដូវកាល)។<br/>
+          • <strong>ផលរបរប្រចាំឆ្នាំ៖</strong> ចំណូលសរុបមុនកាត់ពន្ធ និងចំណាយ (មិនរាប់ទ្រព្យសកម្ម ដី អគារ ឬគ្រឿងចក្រ)។
         </div>
       `,
-      `<button id="cm-ok" type="button" class="btn btn-primary">យល់ព្រម</button>`
+      `<button id="cm-ok" type="button" class="btn btn-primary">យល់ព្រម</button>`,
+      false
     );
     document.getElementById('cm-ok').addEventListener('click', closeCenterModal);
   }
@@ -2165,68 +2479,153 @@
   }
 
   function openWorkflowModal(sectorId) {
+    if (wfTimer) {
+      clearInterval(wfTimer);
+      wfTimer = null;
+    }
     const s = DATA.sectors.find(x => x.id === sectorId) || DATA.sectors[0];
     const dy = getDraftYears(s);
     const isG1 = s.groupNum === 1;
-    const leadMin = s.agencyTags.filter(a => !['GDT', 'GDCE', 'SME Bank', 'CGCC', 'SDF', 'Khmer Enterprise', 'អ.ស.ត.ម.'].includes(a)).join(', ') || 'MISTI';
+    const wfNodes = DATA.lifecycleWorkflow || [];
+    wfState.sectorId = s.id;
+    wfState.step = 1;
+    wfState.playing = true;
 
-    const steps = [
-      {
-        num: '១',
-        badge: 'ទម្រង់ “៣” • CamDX / Single Portal (៣ ថ្ងៃ)',
-        title: 'ចុះបញ្ជីអាជីវកម្មផ្លូវការ និងចំណាត់ថ្នាក់ ស.ត.ម.',
-        desc: 'ចុះបញ្ជីតែមួយកញ្ចប់នៅ MoC, GDT, MLVT តាម Single Portal និងកំណត់ជាអ្នកជាប់ពន្ធតូច ឬមធ្យមតាមប្រកាស ០០៩/០២៥។ [សេចក្តីព្រាង ២០២៦៖ លើកលែងកម្រៃចុះបញ្ជីទម្រង់ ៣]'
-      },
-      {
-        num: '២',
-        badge: `ទម្រង់ “១” & “N” • ក្រសួងជំនាញ (${leadMin})`,
-        title: 'ស្នើអាជ្ញាប័ណ្ណគោល និងលិខិតអនុញ្ញាតតាមវិស័យ',
-        desc: `ស្នើអាជ្ញាប័ណ្ណគោល ឬវិញ្ញាបនបត្របច្ចេកទេស/អនាម័យ/ទេសចរណ៍ពីក្រសួងពាក់ព័ន្ធ (${leadMin})។ [សេចក្តីព្រាង ២០២៦៖ លើកលែងកម្រៃអាជ្ញាប័ណ្ណគោលលើកដំបូង ទម្រង់ ១]`
-      },
-      {
-        num: '៣',
-        badge: isG1 ? 'ពន្ធដារ (GDT) + គយ (GDCE) • SME Portal' : 'ពន្ធដារ (GDT) • SME Portal',
-        title: `ដាក់ស្នើការលើកទឹកចិត្តពន្ធដារ (${dy.startup}+${dy.growth}+${dy.bonus} ឆ្នាំ)${isG1 ? ' និងគយ/VAT' : ''}`,
-        desc: isG1
-          ? `ដាក់ពាក្យស្នើលើកលែងពន្ធដារ (៨ ពន្ធដំណាក់កាលចាប់ផ្តើម + ៥ ពន្ធដំណាក់កាលរីកចម្រើន) ប្រើវិក្កយបត្រអេឡិចត្រូនិក និងភ្ជាប់ Masterlist នាំចូលគ្រឿងចក្រ/វត្ថុធាតុដើម (គយ ០% + អាករ + VAT ជាបន្ទុករដ្ឋ)។`
-          : `ដាក់ពាក្យស្នើលើកលែងពន្ធដារក្រុមទី ២ (${dy.startup} ឆ្នាំចាប់ផ្តើម + ${dy.growth} ឆ្នាំរីកចម្រើន + ២ ឆ្នាំមាត្រា ៩) និងកាន់បញ្ជីគណនេយ្យត្រឹមត្រូវ។ (មិនរាប់បញ្ចូលគយ អនុក្រឹត្យ ៥០)`
-      },
-      {
-        num: '៤',
-        badge: 'អ.ស.ត.ម. • SME Bank, CGCC, SDF, សហគ្រិនខ្មែរ',
-        title: 'ទទួលការគាំទ្រហិរញ្ញប្បទាន និងមិនមែនសារពើពន្ធ',
-        desc: `ស្នើឥណទានអត្រាការប្រាក់ទាប / SSS ដល់ $500,000, ធានាឥណទាន CGCC, បណ្តុះបណ្តាល SDF, Innovation Voucher, Go Digital និងអាទិភាពដេញថ្លៃសាធារណៈ។${s.ntExtra ? ' ' + s.ntExtra : ''}`
-      }
+    const coords = [
+      { x: 18, y: 18, w: 180, h: 72, color: '#0c4a6e' },
+      { x: 228, y: 18, w: 180, h: 72, color: '#0369a1' },
+      { x: 438, y: 18, w: 190, h: 72, color: '#0d9488' },
+      { x: 658, y: 18, w: 184, h: 72, color: isG1 ? '#059669' : '#64748b' },
+      { x: 658, y: 128, w: 184, h: 72, color: '#7c3aed' },
+      { x: 438, y: 128, w: 190, h: 72, color: '#d97706' },
+      { x: 228, y: 128, w: 180, h: 72, color: '#b45309' },
+      { x: 18, y: 128, w: 180, h: 72, color: '#be123c' }
     ];
 
-    openCenterModal(
-      'រំហូរដំណើរការស្នើសុំការលើកទឹកចិត្ត',
-      `${s.fullName} • ទម្រង់ ៣ + ១ + N → ពន្ធដារ/គយ → មិនមែនសារពើពន្ធ`,
-      `
-        <div>
-          ${steps.map(st => `
-            <div class="wf-step">
-              <div class="wf-rail">
-                <div class="wf-node">${st.num}</div>
-                <div class="wf-line"></div>
-              </div>
-              <div class="sub-block" style="flex:1;">
-                <div style="margin-bottom:4px;"><span class="badge badge-g1">${esc(st.badge)}</span></div>
-                <div style="font-weight:700;color:var(--navy);font-size:13.5px;">${esc(st.title)}</div>
-                <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">${esc(st.desc)}</div>
-              </div>
+    const renderWfBody = () => {
+      const cur = wfNodes.find(n => n.step === wfState.step) || wfNodes[0];
+      const flowClass = 'wf-flow-line' + (wfState.playing ? '' : ' paused');
+      const svgPaths = [
+        'M 198 54 L 228 54',
+        'M 408 54 L 438 54',
+        'M 628 54 L 658 54',
+        'M 750 90 L 750 128',
+        'M 658 164 L 628 164',
+        'M 438 164 L 408 164',
+        'M 228 164 L 198 164'
+      ];
+
+      const nodesSvg = wfNodes.map((n, i) => {
+        const c = coords[i];
+        const isAct = n.step === wfState.step;
+        const isG2Cus = !isG1 && n.step === 4;
+        return `
+          <g class="wf-node-box" data-wfstep="${n.step}" opacity="${isG2Cus && !isAct ? '0.62' : '1'}">
+            ${isAct ? `<rect class="wf-active-pulse" x="${c.x - 5}" y="${c.y - 5}" width="${c.w + 10}" height="${c.h + 10}" rx="15" fill="none" stroke="#facc15" stroke-width="3" />` : ''}
+            <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="12" fill="${isAct ? c.color : 'var(--surface-solid)'}" stroke="${c.color}" stroke-width="${isAct ? '2.5' : '1.6'}" />
+            <circle cx="${c.x + 20}" cy="${c.y + 22}" r="11" fill="${isAct ? '#facc15' : c.color}" />
+            <text x="${c.x + 20}" y="${c.y + 26}" text-anchor="middle" fill="${isAct ? '#0c4a6e' : '#ffffff'}" font-size="11" font-weight="800">${n.step}</text>
+            <text x="${c.x + 38}" y="${c.y + 25}" fill="${isAct ? '#ffffff' : 'var(--navy)'}" font-size="11.5" font-weight="800">${esc(n.code)}${isG2Cus ? ' (គ្មានគយ)' : ''}</text>
+            <text x="${c.x + 12}" y="${c.y + 45}" fill="${isAct ? '#e0f2fe' : 'var(--text)'}" font-size="10.5" font-weight="700">${esc(n.duration)}</text>
+            <text x="${c.x + 12}" y="${c.y + 61}" fill="${isAct ? '#bae6fd' : 'var(--text-muted)'}" font-size="9.5">${esc(n.actor.length > 26 ? n.actor.slice(0, 25) + '…' : n.actor)}</text>
+          </g>
+        `;
+      }).join('');
+
+      const bodyEl = document.getElementById('cm-body');
+      if (!bodyEl) return;
+      bodyEl.innerHTML = `
+        <div class="wf-ctrl-bar">
+          <div class="filter-row">
+            <button id="wf-toggle-play" type="button" class="btn btn-primary btn-sm">${wfState.playing ? '⏸ ផ្អាកចលនា' : '▶ ចាក់ចលនា'}</button>
+            <button id="wf-prev-step" type="button" class="btn btn-sm">⏮ មុន</button>
+            <button id="wf-next-step" type="button" class="btn btn-sm">បន្ទាប់ ⏭</button>
+          </div>
+          <div class="filter-row">
+            <span class="badge ${isG1 ? 'badge-g1' : 'badge-g2'}">${isG1 ? 'ក្រុម ១ (១៥ វិស័យ • គយ+VAT)' : 'ក្រុម ២ (ទេសចរណ៍ • គ្មានគយ)'}</span>
+            <span class="badge mono">ជំហាន ${wfState.step}/${wfNodes.length}</span>
+          </div>
+        </div>
+
+        <div class="wf-canvas-wrap">
+          <svg viewBox="0 0 860 216" style="width:100%;min-width:680px;height:auto;display:block;">
+            ${svgPaths.map((d, idx) => `<path d="${d}" fill="none" stroke="${idx < wfState.step - 1 ? '#0284c7' : 'var(--border)'}" stroke-width="3" class="${flowClass}" />`).join('')}
+            ${nodesSvg}
+          </svg>
+        </div>
+
+        <div class="wf-step-pill-row">
+          ${wfNodes.map(n => `<button type="button" class="wf-step-pill ${n.step === wfState.step ? 'active' : ''}" data-wfstep="${n.step}">${n.step}. ${esc(n.code)}</button>`).join('')}
+        </div>
+
+        ${cur ? `
+          <div class="glass-card stack-sm" style="padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-g1">ជំហានទី ${cur.step} (${esc(cur.code)}) • ${esc(cur.duration)}</span>
+              <span class="badge">${esc(cur.actor)}</span>
             </div>
-          `).join('')}
-        </div>
-        <div class="sub-block sub-block-accent" style="font-size:12px;">
-          <strong>សម្គាល់៖</strong> ទម្រង់ “៣” ដំណើរការស្របគ្នាតាម Single Portal (CamDX) • ការស្នើលើកទឹកចិត្តពន្ធដារ គយ និងមិនមែនសារពើពន្ធ សម្របសម្រួលច្រកតែមួយដោយ <strong>អ.ស.ត.ម.</strong>។
-        </div>
-      `,
+            <div class="font-kh-moul" style="font-size:14.5px;color:var(--navy);">${esc(cur.title)}</div>
+            <div style="font-size:12.5px;color:var(--text);line-height:1.65;">${esc(cur.desc)}</div>
+            <div class="sub-block" style="font-size:12px;">
+              <strong>យោងច្បាប់៖</strong> ${esc(cur.law)}
+              ${cur.step === 3 ? `<br/><strong>សម្រាប់វិស័យនេះ៖</strong> ចាប់ផ្តើម <strong>${dy.startup} ឆ្នាំ</strong> + រីកចម្រើន <strong>${dy.growth} ឆ្នាំ</strong> + មាត្រា ៩ <strong>+${dy.bonus} ឆ្នាំ</strong> (សរុបដល់ <strong>${dy.max} ឆ្នាំ</strong>)` : ''}
+              ${cur.step === 5 && s.ntExtra ? `<br/><strong>បន្ថែមតាមវិស័យ៖</strong> ${esc(s.ntExtra)}` : ''}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      document.getElementById('wf-toggle-play').addEventListener('click', () => {
+        wfState.playing = !wfState.playing;
+        syncTimer();
+        renderWfBody();
+      });
+      document.getElementById('wf-prev-step').addEventListener('click', () => {
+        wfState.step = wfState.step <= 1 ? wfNodes.length : wfState.step - 1;
+        renderWfBody();
+      });
+      document.getElementById('wf-next-step').addEventListener('click', () => {
+        wfState.step = wfState.step >= wfNodes.length ? 1 : wfState.step + 1;
+        renderWfBody();
+      });
+      bodyEl.querySelectorAll('[data-wfstep]').forEach(el => {
+        el.addEventListener('click', () => {
+          wfState.step = Number(el.dataset.wfstep);
+          renderWfBody();
+        });
+      });
+    };
+
+    const syncTimer = () => {
+      if (wfTimer) {
+        clearInterval(wfTimer);
+        wfTimer = null;
+      }
+      if (wfState.playing) {
+        wfTimer = setInterval(() => {
+          if (document.getElementById('center-modal-root').classList.contains('hidden')) {
+            clearInterval(wfTimer);
+            wfTimer = null;
+            return;
+          }
+          wfState.step = wfState.step >= wfNodes.length ? 1 : wfState.step + 1;
+          renderWfBody();
+        }, 3400);
+      }
+    };
+
+    openCenterModal(
+      'ដ្យាក្រាមលំហូរវដ្ដអាជីវកម្ម 3+1+N & ការលើកទឹកចិត្ត ស.ត.ម.',
+      `${s.fullName} • ចុចលើជំហាន ១–៨ ដើម្បីត្រួតពិនិត្យលម្អិត`,
+      '',
       `
         <button id="cm-wf-copy" type="button" class="btn btn-soft">📋 ឯកសារជាអក្សរ</button>
-        <button id="cm-ok" type="button" class="btn btn-primary">យល់ព្រម</button>
-      `
+        <button id="cm-ok" type="button" class="btn btn-primary">បិទ</button>
+      `,
+      true
     );
+    renderWfBody();
+    syncTimer();
     document.getElementById('cm-wf-copy').addEventListener('click', () => openSummaryModal(s.id, false));
     document.getElementById('cm-ok').addEventListener('click', closeCenterModal);
   }
