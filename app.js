@@ -63,9 +63,9 @@
   const ICONS = {
     building: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></svg>',
     hero: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>',
-    calc: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16.01" y2="18"/></svg>',
-    clipboard: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>',
-    doc: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
+    calc: '<svg width="68" height="68" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M38 44 L38 20 A24 24 0 1 0 54.97 60.97 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/><path d="M38 44 L62 44 A24 24 0 0 1 54.97 60.97 Z" fill="#a78bfa" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(4,-4)"><path d="M38 44 L38 19 A25 25 0 0 1 63 44 Z" fill="#fb7185" stroke="#0f172a" stroke-width="2.5" stroke-linejoin="round"/><text x="49" y="38" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="800" font-family="Inter,sans-serif">%</text></g><ellipse cx="26" cy="65" rx="11" ry="4" fill="#eab308" stroke="#0f172a" stroke-width="2.2"/><ellipse cx="26" cy="60" rx="11" ry="4" fill="#facc15" stroke="#0f172a" stroke-width="2.2"/><circle cx="26" cy="50" r="10.5" fill="#fde047" stroke="#0f172a" stroke-width="2.4"/><text x="26" y="54.5" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="800" font-family="Inter,sans-serif">$</text></svg>',
+    clipboard: '<svg width="68" height="68" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M40 42 L15 42 A25 25 0 0 1 57.68 24.32 Z" fill="#7dd3fc" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round"/><path d="M40 42 L57.68 24.32 A25 25 0 0 1 57.68 59.68 Z" fill="#6ee7b7" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round"/><path d="M40 42 L57.68 59.68 A25 25 0 0 1 15 42 Z" fill="#fb7185" stroke="#0f172a" stroke-width="2.4" stroke-linejoin="round"/><text x="27" y="35" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="700" font-family="Inter,sans-serif">%</text><text x="51" y="45" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="700" font-family="Inter,sans-serif">%</text><text x="39" y="57" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="700" font-family="Inter,sans-serif">%</text><g><circle cx="40" cy="12" r="4" fill="#3b82f6" stroke="#0f172a" stroke-width="2"/><path d="M34 25 C34 19.5 36.5 17 40 17 C43.5 17 46 19.5 46 25 Z" fill="#3b82f6" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/></g><g><circle cx="65" cy="36" r="4" fill="#22c55e" stroke="#0f172a" stroke-width="2"/><path d="M59 49 C59 43.5 61.5 41 65 41 C68.5 41 71 43.5 71 49 Z" fill="#22c55e" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/></g><g><circle cx="21" cy="52" r="4" fill="#f43f5e" stroke="#0f172a" stroke-width="2"/><path d="M15 65 C15 59.5 17.5 57 21 57 C24.5 57 27 59.5 27 65 Z" fill="#f43f5e" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/></g></svg>',
+    doc: '<svg width="68" height="68" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="23" y="48" width="11" height="15" rx="1.5" fill="#facc15"/><rect x="38" y="41" width="11" height="22" rx="1.5" fill="#4ade80"/><rect x="53" y="34" width="11" height="29" rx="1.5" fill="#60a5fa"/><path d="M15 16 V64 H67" stroke="#64748b" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><line x1="15" y1="26" x2="20" y2="26" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/><line x1="15" y1="36" x2="20" y2="36" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/><line x1="15" y1="46" x2="20" y2="46" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/><line x1="15" y1="56" x2="20" y2="56" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/><path d="M21 34 L34 34 L46 23 L54 29 L64 19" stroke="#f43f5e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 19 H64 V27" stroke="#f43f5e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     home: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'
   };
 
@@ -470,34 +470,34 @@
     const root = document.getElementById('app-root');
     root.innerHTML = `
       <header class="app-header">
-        <div class="header-inner">
-          <div class="header-row">
+        <div class="header-top-band">
+          <div class="header-inner header-top-row">
             <button id="brand-home-btn" type="button" class="brand-btn" title="ត្រឡប់ទៅផ្ទាំងដើម">
               <div class="brand-icon">${ICONS.building}</div>
               <div style="min-width:0;">
-                <div class="brand-pills">
-                  <span class="brand-pill">អ.ស.ត.ម. (SME CU) • ១៨ វិស័យ</span>
-                  <span class="brand-pill">ជាធរមាន + ព្រាង ២០២៦</span>
-                </div>
                 <h1 id="hdr-title" class="brand-title font-kh-moul truncate">ប្រព័ន្ធលើកទឹកចិត្ត ស.ត.ម.</h1>
+                <p id="hdr-sub" class="brand-sub truncate">អង្គភាពសម្របសម្រួល ស.ត.ម. (អ.ស.ត.ម.) • ១៨ វិស័យអាទិភាព • ច្បាប់ជាធរមាន + ព្រាង ២០២៦</p>
               </div>
             </button>
 
-            <div class="header-right">
-              <nav class="nav-bar" aria-label="Primary Navigation">
-                <button class="nav-pill" data-view="home" aria-selected="true"></button>
-                <button class="nav-pill" data-view="wizard" aria-selected="false"></button>
-                <button class="nav-pill" data-view="explorer" aria-selected="false"></button>
-                <button class="nav-pill" data-view="matrix" aria-selected="false"></button>
-                <button class="nav-pill" data-view="notes" aria-selected="false"></button>
-              </nav>
-              <div class="util-group">
-                ${MODE === 'sidepanel' ? `<button id="btn-fulltab" type="button" class="btn btn-primary btn-sm">ពេញអេក្រង់ ↗</button>` : ''}
-                <button id="btn-theme" type="button" class="btn btn-icon btn-sm" title="ប្តូរពណ៌ផ្ទៃ">🌙</button>
-                <button id="btn-lang" type="button" class="btn btn-soft btn-sm">ខ្មែរ</button>
-                <a href="${SHEET_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" title="បើក Google Sheet ដើម">Sheet ↗</a>
-              </div>
+            <div class="util-group">
+              ${MODE === 'sidepanel' ? `<button id="btn-fulltab" type="button" class="top-util-btn top-util-gold">ពេញអេក្រង់ ↗</button>` : ''}
+              <button id="btn-theme" type="button" class="top-util-btn" title="ប្តូរពណ៌ផ្ទៃ">🌙 ងងឹត</button>
+              <button id="btn-lang" type="button" class="top-util-btn">ខ្មែរ</button>
+              <a href="${SHEET_URL}" target="_blank" rel="noopener noreferrer" class="top-util-btn" title="បើក Google Sheet ដើម">Google Sheet ↗</a>
             </div>
+          </div>
+        </div>
+        <div class="header-gold-line" aria-hidden="true"></div>
+        <div class="header-nav-band">
+          <div class="header-inner header-nav-wrap">
+            <nav class="nav-bar" aria-label="Primary Navigation">
+              <button class="nav-tab" data-view="home" aria-selected="true"></button>
+              <button class="nav-tab" data-view="wizard" aria-selected="false"></button>
+              <button class="nav-tab" data-view="explorer" aria-selected="false"></button>
+              <button class="nav-tab" data-view="matrix" aria-selected="false"></button>
+              <button class="nav-tab" data-view="notes" aria-selected="false"></button>
+            </nav>
           </div>
         </div>
       </header>
@@ -573,7 +573,7 @@
       renderAll();
     });
 
-    document.querySelectorAll('.nav-pill').forEach(btn => {
+    document.querySelectorAll('.nav-tab').forEach(btn => {
       btn.addEventListener('click', () => navigate(btn.dataset.view));
     });
 
@@ -617,8 +617,17 @@
 
   function renderHeader() {
     const savedCount = getTotalSavedCount();
-    document.getElementById('btn-theme').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    const themeBtn = document.getElementById('btn-theme');
+    themeBtn.textContent = state.theme === 'dark'
+      ? (state.bilingual ? '☀️ Light' : '☀️ ភ្លឺ')
+      : (state.bilingual ? '🌙 Dark' : '🌙 ងងឹត');
     document.getElementById('btn-lang').textContent = state.bilingual ? 'ខ្មែរ + EN' : 'ខ្មែរ';
+    const subEl = document.getElementById('hdr-sub');
+    if (subEl) {
+      subEl.textContent = state.bilingual
+        ? 'SME Coordinating Unit (អ.ស.ត.ម.) • 18 Priority Sectors • Existing Law & 2026 Draft'
+        : 'អង្គភាពសម្របសម្រួល ស.ត.ម. (អ.ស.ត.ម.) • ១៨ វិស័យអាទិភាព • ច្បាប់ជាធរមាន និងសេចក្តីព្រាង ២០២៦';
+    }
     const btnFull = document.getElementById('btn-fulltab');
     if (btnFull) btnFull.textContent = state.bilingual ? 'Full Tab ↗' : 'ពេញអេក្រង់ ↗';
 
@@ -626,11 +635,11 @@
       home: `${ICONS.home}<span>${esc(t('ផ្ទាំងដើម', 'Home'))}</span>`,
       wizard: `<span class="nav-num">១</span><span>${esc(t('កំណត់ខ្នាត & គណនា', 'Wizard'))}</span>`,
       explorer: `<span class="nav-num">២</span><span>${esc(t('វិស័យទាំង ១៨', '18 Sectors'))}</span>`,
-      matrix: `<span class="nav-num">៣</span><span>${esc(t('តារាង & ច្បាប់', 'Matrix'))}</span>`,
-      notes: `<span>★ ${esc(t('រក្សាទុក & ចំណាំ', 'Notes'))}</span>${savedCount > 0 ? `<span class="nav-badge">${savedCount}</span>` : ''}`
+      matrix: `<span class="nav-num">៣</span><span>${esc(t('តារាង & ឯកសារច្បាប់', 'Matrix & Laws'))}</span>`,
+      notes: `<span style="color:var(--star);">★</span><span>${esc(t('រក្សាទុក & ចំណាំ', 'Bookmarks & Notes'))}</span>${savedCount > 0 ? `<span class="nav-badge">${savedCount}</span>` : ''}`
     };
 
-    document.querySelectorAll('.nav-pill').forEach(btn => {
+    document.querySelectorAll('.nav-tab').forEach(btn => {
       const k = btn.dataset.view;
       btn.innerHTML = navHtml[k];
       btn.setAttribute('aria-selected', String(state.view === k));
