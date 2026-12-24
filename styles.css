@@ -1088,7 +1088,18 @@ table.data-table tbody tr.clickable:hover { background: var(--surface-hover); }
   transition: max-width 0.18s ease;
 }
 .center-modal.center-modal-wide {
-  max-width: 920px;
+  max-width: 960px;
+  max-height: calc(100vh - 20px);
+}
+.center-modal.center-modal-wide .modal-header {
+  padding: 10px 16px;
+}
+.center-modal.center-modal-wide .modal-body {
+  padding: 10px 16px 12px;
+  gap: 8px;
+}
+.center-modal.center-modal-wide .modal-footer {
+  padding: 8px 16px;
 }
 
 .modal-header {
@@ -1209,11 +1220,13 @@ table.data-table tbody tr.clickable:hover { background: var(--surface-hover); }
 
 /* ==================== ANIMATED LIFECYCLE WORKFLOW DIAGRAM ==================== */
 .wf-canvas-wrap {
+  flex-shrink: 0;
   background: linear-gradient(135deg, rgba(12, 74, 110, 0.06), rgba(2, 132, 199, 0.05));
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 10px 8px 6px;
+  padding: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 [data-theme="dark"] .wf-canvas-wrap {
   background: rgba(15, 23, 42, 0.65);
@@ -1249,6 +1262,7 @@ table.data-table tbody tr.clickable:hover { background: var(--surface-hover); }
   animation: wfPulseRing 1.6s ease-in-out infinite;
 }
 .wf-ctrl-bar {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

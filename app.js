@@ -2492,27 +2492,27 @@
     wfState.playing = true;
 
     const coords = [
-      { x: 18, y: 18, w: 180, h: 72, color: '#0c4a6e' },
-      { x: 228, y: 18, w: 180, h: 72, color: '#0369a1' },
-      { x: 438, y: 18, w: 190, h: 72, color: '#0d9488' },
-      { x: 658, y: 18, w: 184, h: 72, color: isG1 ? '#059669' : '#64748b' },
-      { x: 658, y: 128, w: 184, h: 72, color: '#7c3aed' },
-      { x: 438, y: 128, w: 190, h: 72, color: '#d97706' },
-      { x: 228, y: 128, w: 180, h: 72, color: '#b45309' },
-      { x: 18, y: 128, w: 180, h: 72, color: '#be123c' }
+      { x: 16, y: 12, w: 184, h: 62, color: '#0c4a6e' },
+      { x: 230, y: 12, w: 184, h: 62, color: '#0369a1' },
+      { x: 444, y: 12, w: 188, h: 62, color: '#0d9488' },
+      { x: 662, y: 12, w: 182, h: 62, color: isG1 ? '#059669' : '#64748b' },
+      { x: 662, y: 98, w: 182, h: 62, color: '#7c3aed' },
+      { x: 444, y: 98, w: 188, h: 62, color: '#d97706' },
+      { x: 230, y: 98, w: 184, h: 62, color: '#b45309' },
+      { x: 16, y: 98, w: 184, h: 62, color: '#be123c' }
     ];
 
     const renderWfBody = () => {
       const cur = wfNodes.find(n => n.step === wfState.step) || wfNodes[0];
       const flowClass = 'wf-flow-line' + (wfState.playing ? '' : ' paused');
       const svgPaths = [
-        'M 198 54 L 228 54',
-        'M 408 54 L 438 54',
-        'M 628 54 L 658 54',
-        'M 750 90 L 750 128',
-        'M 658 164 L 628 164',
-        'M 438 164 L 408 164',
-        'M 228 164 L 198 164'
+        'M 200 43 L 226 43',
+        'M 414 43 L 440 43',
+        'M 632 43 L 658 43',
+        'M 753 74 L 753 94',
+        'M 662 129 L 636 129',
+        'M 444 129 L 418 129',
+        'M 230 129 L 204 129'
       ];
 
       const nodesSvg = wfNodes.map((n, i) => {
@@ -2521,13 +2521,13 @@
         const isG2Cus = !isG1 && n.step === 4;
         return `
           <g class="wf-node-box" data-wfstep="${n.step}" opacity="${isG2Cus && !isAct ? '0.62' : '1'}">
-            ${isAct ? `<rect class="wf-active-pulse" x="${c.x - 5}" y="${c.y - 5}" width="${c.w + 10}" height="${c.h + 10}" rx="15" fill="none" stroke="#facc15" stroke-width="3" />` : ''}
-            <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="12" fill="${isAct ? c.color : 'var(--surface-solid)'}" stroke="${c.color}" stroke-width="${isAct ? '2.5' : '1.6'}" />
-            <circle cx="${c.x + 20}" cy="${c.y + 22}" r="11" fill="${isAct ? '#facc15' : c.color}" />
-            <text x="${c.x + 20}" y="${c.y + 26}" text-anchor="middle" fill="${isAct ? '#0c4a6e' : '#ffffff'}" font-size="11" font-weight="800">${n.step}</text>
-            <text x="${c.x + 38}" y="${c.y + 25}" fill="${isAct ? '#ffffff' : 'var(--navy)'}" font-size="11.5" font-weight="800">${esc(n.code)}${isG2Cus ? ' (គ្មានគយ)' : ''}</text>
-            <text x="${c.x + 12}" y="${c.y + 45}" fill="${isAct ? '#e0f2fe' : 'var(--text)'}" font-size="10.5" font-weight="700">${esc(n.duration)}</text>
-            <text x="${c.x + 12}" y="${c.y + 61}" fill="${isAct ? '#bae6fd' : 'var(--text-muted)'}" font-size="9.5">${esc(n.actor.length > 26 ? n.actor.slice(0, 25) + '…' : n.actor)}</text>
+            ${isAct ? `<rect class="wf-active-pulse" x="${c.x - 4}" y="${c.y - 4}" width="${c.w + 8}" height="${c.h + 8}" rx="14" fill="none" stroke="#facc15" stroke-width="2.8" />` : ''}
+            <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="11" fill="${isAct ? c.color : 'var(--surface-solid)'}" stroke="${c.color}" stroke-width="${isAct ? '2.4' : '1.6'}" />
+            <circle cx="${c.x + 19}" cy="${c.y + 20}" r="10.5" fill="${isAct ? '#facc15' : c.color}" />
+            <text x="${c.x + 19}" y="${c.y + 24}" text-anchor="middle" fill="${isAct ? '#0c4a6e' : '#ffffff'}" font-size="11" font-weight="800">${n.step}</text>
+            <text x="${c.x + 36}" y="${c.y + 23}" fill="${isAct ? '#ffffff' : 'var(--navy)'}" font-size="11.5" font-weight="800">${esc(n.code)}${isG2Cus ? ' (គ្មានគយ)' : ''}</text>
+            <text x="${c.x + 12}" y="${c.y + 41}" fill="${isAct ? '#e0f2fe' : 'var(--text)'}" font-size="10.5" font-weight="700">${esc(n.duration)}</text>
+            <text x="${c.x + 12}" y="${c.y + 55}" fill="${isAct ? '#bae6fd' : 'var(--text-muted)'}" font-size="9.5">${esc(n.actor.length > 26 ? n.actor.slice(0, 25) + '…' : n.actor)}</text>
           </g>
         `;
       }).join('');
@@ -2548,25 +2548,32 @@
         </div>
 
         <div class="wf-canvas-wrap">
-          <svg viewBox="0 0 860 216" style="width:100%;min-width:680px;height:auto;display:block;">
-            ${svgPaths.map((d, idx) => `<path d="${d}" fill="none" stroke="${idx < wfState.step - 1 ? '#0284c7' : 'var(--border)'}" stroke-width="3" class="${flowClass}" />`).join('')}
+          <svg viewBox="0 0 860 172" style="width:100%;height:auto;max-height:215px;display:block;">
+            <defs>
+              <marker id="wf-arr-active" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+              </marker>
+              <marker id="wf-arr-idle" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 8 5 L 0 9 z" fill="#94a3b8" />
+              </marker>
+            </defs>
+            ${svgPaths.map((d, idx) => {
+              const activeSeg = idx < wfState.step - 1;
+              return `<path d="${d}" fill="none" stroke="${activeSeg ? '#0284c7' : '#94a3b8'}" stroke-width="2.6" marker-end="url(#${activeSeg ? 'wf-arr-active' : 'wf-arr-idle'})" class="${flowClass}" />`;
+            }).join('')}
             ${nodesSvg}
           </svg>
         </div>
 
-        <div class="wf-step-pill-row">
-          ${wfNodes.map(n => `<button type="button" class="wf-step-pill ${n.step === wfState.step ? 'active' : ''}" data-wfstep="${n.step}">${n.step}. ${esc(n.code)}</button>`).join('')}
-        </div>
-
         ${cur ? `
-          <div class="glass-card stack-sm" style="padding:14px;">
+          <div class="glass-card stack-sm" style="padding:11px 14px;flex-shrink:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="badge badge-g1">ជំហានទី ${cur.step} (${esc(cur.code)}) • ${esc(cur.duration)}</span>
               <span class="badge">${esc(cur.actor)}</span>
             </div>
-            <div class="font-kh-moul" style="font-size:14.5px;color:var(--navy);">${esc(cur.title)}</div>
-            <div style="font-size:12.5px;color:var(--text);line-height:1.65;">${esc(cur.desc)}</div>
-            <div class="sub-block" style="font-size:12px;">
+            <div class="font-kh-moul" style="font-size:13.5px;color:var(--navy);">${esc(cur.title)}</div>
+            <div style="font-size:12px;color:var(--text);line-height:1.55;">${esc(cur.desc)}</div>
+            <div class="sub-block" style="font-size:11.5px;padding:7px 10px;">
               <strong>យោងច្បាប់៖</strong> ${esc(cur.law)}
               ${cur.step === 3 ? `<br/><strong>សម្រាប់វិស័យនេះ៖</strong> ចាប់ផ្តើម <strong>${dy.startup} ឆ្នាំ</strong> + រីកចម្រើន <strong>${dy.growth} ឆ្នាំ</strong> + មាត្រា ៩ <strong>+${dy.bonus} ឆ្នាំ</strong> (សរុបដល់ <strong>${dy.max} ឆ្នាំ</strong>)` : ''}
               ${cur.step === 5 && s.ntExtra ? `<br/><strong>បន្ថែមតាមវិស័យ៖</strong> ${esc(s.ntExtra)}` : ''}
