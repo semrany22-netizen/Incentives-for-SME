@@ -732,7 +732,6 @@
 
     wrap.innerHTML = `
       <div class="home-hero">
-        <div class="hero-icon-badge"><img src="./logo.png" alt="Aftercare Officer - SME Incentive Service" class="hero-logo-img" /></div>
         <h2 class="hero-title font-kh-moul">
           ព័ត៌មានពាក់ព័ន្ធ<br/>
           ការលើកទឹកចិត្តសម្រាប់ ស.ត.ម. តាមវិស័យអាទិភាពទាំង ១៨
